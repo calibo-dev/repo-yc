@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from crewai import Agent, Task, Crew, Process, LLM
+import uvicorn
 
 
 def p(*parts: str) -> str:
@@ -18,9 +19,9 @@ def p(*parts: str) -> str:
 
 
 class Settings(BaseSettings):
-    CONTEXT_PATH: str = "/"
+    CONTEXT: str = "/"
     ALLOW_ORIGINS: str = "*"
-
+    PORT: int=0000
     TEMPLATE_NAME: str = "CrewAI Generic Router Template"
     TEMPLATE_DESCRIPTION: str = (
         "A generic multi-agent CrewAI template with a Router agent. "
@@ -30,7 +31,7 @@ class Settings(BaseSettings):
 
     LLM_PROVIDER: str = "ollama"
     LLM_MODEL: str = "ollama/llama3.2"
-    LLM_BASE_URL: Optional[str] = "http://localhost:11434"
+    LLM_BASE_URL: Optional[str] = ""
     LLM_API_KEY: Optional[str] = ""
 
     TEMPERATURE: float = 0.3
@@ -59,15 +60,16 @@ class Settings(BaseSettings):
         v = (self.ALLOW_ORIGINS or "*").strip()
         return ["*"] if v in ("*", "") else [o.strip() for o in v.split(",")]
 
-    def norm_context_path(self) -> str:
-        cp = (self.CONTEXT_PATH or "/").strip()
+    def norm_context(self) -> str:
+        cp = (self.CONTEXT or "/").strip()
         return cp.rstrip("/") if cp != "/" else "/"
 
 
 settings = Settings()
-context_path = settings.norm_context_path()
+context = settings.norm_context()
 
-app = FastAPI()
+app = FastAPI(root_path=context)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins(),
@@ -98,17 +100,17 @@ def build_llm() -> LLM:
     return LLM(**kwargs)
 
 
-@app.get(p(context_path, "health"))
+@app.get("/health")
 async def health():
     return {"status": "ok"}
 
 
-@app.get(p(context_path, "config"))
+@app.get("/config")
 async def config():
     return {"provider": settings.LLM_PROVIDER, "model": settings.LLM_MODEL}
 
 
-@app.get(p(context_path, "template"))
+@app.get("/template")
 async def template():
     return {
         "name": settings.TEMPLATE_NAME,
@@ -122,12 +124,12 @@ async def template():
     }
 
 
-@app.get(p(context_path))
+@app.get("")
 async def root():
     return FileResponse("static/index.html")
 
 
-@app.post(p(context_path, "chat"), response_model=ChatResponse)
+@app.post("/chat", response_model=ChatResponse)
 async def chat(req: ChatRequest):
     llm = build_llm()
     user_message = req.message.strip()
@@ -214,5 +216,5 @@ async def chat(req: ChatRequest):
     result = crew.kickoff()
     return ChatResponse(response=str(result).strip())
 
-
-app.mount(p(context_path, "static"), StaticFiles(directory="static"), name="static")
+if __name__ == "__main__":
+    uvicorn.run("app:app", host="0.0.0.0", port=settings.PORT, reload=True)
