@@ -66,18 +66,24 @@ def dockerVaultArgumentsFile(secretValues){
     return data
 }
 
-def pushToCollector(agentApiKey){
-  print("Inside pushToCollector...........")
-    def job_name = "$env.JOB_NAME"
-    def job_base_name = "$env.JOB_BASE_NAME"
-    String metaDataProperties = parseJsonString(env.JENKINS_METADATA,'general')
+def pushToCollector() {
+    print("Inside pushToCollector...........")
+    def job_name = env.JOB_NAME
+    def job_base_name = env.JOB_BASE_NAME
+    String metaDataProperties = parseJsonString(env.JENKINS_METADATA, 'general')
     metadataVars = parseJsonArray(metaDataProperties)
-    if(metadataVars.tenant != '' &&
-    metadataVars.lazsaDomainUri != ''){
-      echo "Job folder - $job_name"
-      echo "Pipeline Name - $job_base_name"
-      echo "Build Number - $currentBuild.number"
-      sh """curl -k -X POST '${metadataVars.lazsaDomainUri}/collector/orchestrator/devops/details' -H 'X-TenantID: ${metadataVars.tenant}' -H 'Content-Type: application/json' -d '{\"jobName\" : \"${job_base_name}\", \"projectPath\" : \"${job_name}\", \"agentId\" : \"${metadataVars.agentId}\", \"devopsConfigId\" : \"${metadataVars.devopsSettingId}\", \"agentApiKey\" : \"${agentApiKey}\", \"buildNumber\" : \"${currentBuild.number}\", \"pipelineId\" : \"${metadataVars.pipelineId}\" }' """
+
+    if (metadataVars.tenant != '' && metadataVars.lazsaDomainUri != '') {
+        withEnv([ "TENANT=${metadataVars.tenant}", "DOMAIN=${metadataVars.lazsaDomainUri}", "AGENT_ID=${metadataVars.agentId}",
+            "CONFIG_ID=${metadataVars.devopsSettingId}", "PIPELINE_ID=${metadataVars.pipelineId}"]) {
+            sh '''
+                curl --show-error --silent -i --request POST "$DOMAIN/collector/orchestrator/devops/details" \
+                -H "X-TenantID: $TENANT" -H "Content-Type: application/json" \
+                -d '{ \"jobName\" : \"$JOB_BASE_NAME\", \"projectPath\" : \"$JOB_NAME\", \"agentId\" : \"$AGENT_ID\",
+                  \"devopsConfigId\" : \"$CONFIG_ID\", \"agentApiKey\" : \"$AGENT_API_KEY\", \"buildNumber\" : \"$BUILD_NUMBER\",
+                  \"pipelineId\" : \"$PIPELINE_ID\" }'
+            '''
+        }
     }
 }
 
@@ -220,8 +226,8 @@ pipeline {
         CHROME_BIN = "/usr/bin/google-chrome"
         JENKINS_METADATA = "${JENKINS_METADATA}"
 
-        KUBECTL_IMAGE_VERSION = "bitnamisecure/kubectl:latest" //https://hub.docker.com/r/bitnami/kubectl/tags
-        HELM_IMAGE_VERSION = "alpine/helm:3.8.1" //https://hub.docker.com/r/alpine/helm/tags
+        KUBECTL_IMAGE_VERSION = "public.ecr.aws/lazsa/kubectl:latest" //https://hub.docker.com/r/bitnami/kubectl/tags
+        HELM_IMAGE_VERSION = "alpine/helm:4" //https://hub.docker.com/r/alpine/helm/tags
         OC_IMAGE_VERSION = "quay.io/openshift/origin-cli:4.9.0" //https://quay.io/repository/openshift/origin-cli?tab=tags
 
     }
@@ -518,7 +524,7 @@ pipeline {
                                                   checkout([$class: 'GitSCM', branches: [[name: "${helmVars.helmRepoBranch}"]], userRemoteConfigs: [[url: "${helmVars.helmRepoUrl}", credentialsId: scm.userRemoteConfigs[0].credentialsId]]])
                                                   sh '''
                                                   ### Command for running External helm Chart
-                                                   docker run --rm  --user root -v "$KUBECONFIG":"$KUBECONFIG" -e KUBECONFIG="$KUBECONFIG" -v "$WORKSPACE":/apps -w /apps/externalChart $HELM_IMAGE_VERSION upgrade --install "$helmReleaseName" -n "$namespace_name" "$temp_workingDirectory" --atomic --timeout 300s --set image.repository="$REGISTRY_URL" --set image.tag="$BUILD_TAG" --set image.registrySecret="$kube_secret_name_for_registry"  --set service.internalport="$SERVICE_PORT" --set context="$CONTEXT" -f "$helmvalues" -f ../vault.yaml
+                                                   docker run --rm  --user root -v "$KUBECONFIG":"$KUBECONFIG" -e KUBECONFIG="$KUBECONFIG" -v "$WORKSPACE":/apps -w /apps/externalChart $HELM_IMAGE_VERSION upgrade --install "$helmReleaseName" -n "$namespace_name" "$temp_workingDirectory" --rollback-on-failure --timeout 300s --set image.repository="$REGISTRY_URL" --set image.tag="$BUILD_TAG" --set image.registrySecret="$kube_secret_name_for_registry"  --set service.internalport="$SERVICE_PORT" --set context="$CONTEXT" -f "$helmvalues" -f ../vault.yaml
                                                   '''
 
                                               }
@@ -529,7 +535,7 @@ pipeline {
                                                echo "context: $CONTEXT" >> Helm.yaml
                                                cat Helm.yaml
                                                sed -i s+#SERVICE_NAME#+"$helmReleaseName"+g ./helm_chart/values.yaml ./helm_chart/Chart.yaml
-                                               docker run --rm  --user root -v "$KUBECONFIG":"$KUBECONFIG" -e KUBECONFIG="$KUBECONFIG" -v "$WORKSPACE":/apps -w /apps $HELM_IMAGE_VERSION upgrade --install "$helmReleaseName" -n "$namespace_name" helm_chart --atomic --timeout 300s --set image.repository="$REGISTRY_URL" --set image.tag="$BUILD_TAG" --set image.registrySecret="$kube_secret_name_for_registry"  --set service.internalport="$SERVICE_PORT" -f Helm.yaml
+                                               docker run --rm  --user root -v "$KUBECONFIG":"$KUBECONFIG" -e KUBECONFIG="$KUBECONFIG" -v "$WORKSPACE":/apps -w /apps $HELM_IMAGE_VERSION upgrade --install "$helmReleaseName" -n "$namespace_name" helm_chart --rollback-on-failure --timeout 300s --set image.repository="$REGISTRY_URL" --set image.tag="$BUILD_TAG" --set image.registrySecret="$kube_secret_name_for_registry"  --set service.internalport="$SERVICE_PORT" -f Helm.yaml
                                                '''
                                            }
                                         }
@@ -574,8 +580,8 @@ pipeline {
             post {
                 always {
                     script {
-                        withCredentials([string(credentialsId: "$AGENTAPIKEY", variable: 'agentApiKey')]) {
-                            pushToCollector(agentApiKey)
+                        withCredentials([string(credentialsId: env.AGENTAPIKEY, variable: 'AGENT_API_KEY')]) {
+                            pushToCollector()
                         }
                     }
                     sh """ sudo chown -R `id -u`:`id -g` "$WORKSPACE"* """
