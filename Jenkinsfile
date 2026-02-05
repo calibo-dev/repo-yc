@@ -66,18 +66,24 @@ def dockerVaultArgumentsFile(secretValues){
     return data
 }
 
-def pushToCollector(agentApiKey){
-  print("Inside pushToCollector...........")
-    def job_name = "$env.JOB_NAME"
-    def job_base_name = "$env.JOB_BASE_NAME"
-    String metaDataProperties = parseJsonString(env.JENKINS_METADATA,'general')
+def pushToCollector() {
+    print("Inside pushToCollector...........")
+    def job_name = env.JOB_NAME
+    def job_base_name = env.JOB_BASE_NAME
+    String metaDataProperties = parseJsonString(env.JENKINS_METADATA, 'general')
     metadataVars = parseJsonArray(metaDataProperties)
-    if(metadataVars.tenant != '' &&
-    metadataVars.lazsaDomainUri != ''){
-      echo "Job folder - $job_name"
-      echo "Pipeline Name - $job_base_name"
-      echo "Build Number - $currentBuild.number"
-      sh """curl -k -X POST '${metadataVars.lazsaDomainUri}/collector/orchestrator/devops/details' -H 'X-TenantID: ${metadataVars.tenant}' -H 'Content-Type: application/json' -d '{\"jobName\" : \"${job_base_name}\", \"projectPath\" : \"${job_name}\", \"agentId\" : \"${metadataVars.agentId}\", \"devopsConfigId\" : \"${metadataVars.devopsSettingId}\", \"agentApiKey\" : \"${agentApiKey}\", \"buildNumber\" : \"${currentBuild.number}\", \"pipelineId\" : \"${metadataVars.pipelineId}\" }' """
+
+    if (metadataVars.tenant != '' && metadataVars.lazsaDomainUri != '') {
+        withEnv([ "TENANT=${metadataVars.tenant}", "DOMAIN=${metadataVars.lazsaDomainUri}", "AGENT_ID=${metadataVars.agentId}",
+            "CONFIG_ID=${metadataVars.devopsSettingId}", "PIPELINE_ID=${metadataVars.pipelineId}"]) {
+            sh '''
+                curl --show-error --silent -i --request POST "$DOMAIN/collector/orchestrator/devops/details" \
+                -H "X-TenantID: $TENANT" -H "Content-Type: application/json" \
+                -d '{ \"jobName\" : \"$JOB_BASE_NAME\", \"projectPath\" : \"$JOB_NAME\", \"agentId\" : \"$AGENT_ID\",
+                  \"devopsConfigId\" : \"$CONFIG_ID\", \"agentApiKey\" : \"$AGENT_API_KEY\", \"buildNumber\" : \"$BUILD_NUMBER\",
+                  \"pipelineId\" : \"$PIPELINE_ID\" }'
+            '''
+        }
     }
 }
 
@@ -211,8 +217,8 @@ pipeline {
         JENKINS_METADATA = "${JENKINS_METADATA}"
 
         PYTHON_IMAGE_VERSION = "python:3.12.2-slim" //https://hub.docker.com/_/python/tags
-        KUBECTL_IMAGE_VERSION = "bitnamisecure/kubectl:latest" //https://hub.docker.com/r/bitnami/kubectl/tags
-        HELM_IMAGE_VERSION = "alpine/helm:3.8.1" //https://hub.docker.com/r/alpine/helm/tags   
+        KUBECTL_IMAGE_VERSION = "public.ecr.aws/lazsa/kubectl:latest" //https://hub.docker.com/r/bitnami/kubectl/tags
+        HELM_IMAGE_VERSION = "alpine/helm:4" //https://hub.docker.com/r/alpine/helm/tags   
         OC_IMAGE_VERSION = "quay.io/openshift/origin-cli:4.9.0" //https://quay.io/repository/openshift/origin-cli?tab=tags
 
 
@@ -242,6 +248,21 @@ pipeline {
                     env.BROWSERTYPE = metadataVars.browserType
                     env.CONTAINERSCANTYPE = metadataVars.containerScanType
                     env.AGENTAPIKEY = metadataVars.agentApiKeySecret
+
+                    if(metadataVars.containerScanMetadata){
+                        containerScanPathMetadata = parseJsonString(repoProperties,'containerScanMetadata')
+                        containerScanPathVars = parseJsonArray(containerScanPathMetadata)
+                        env.SNYK_PROJECTNAME = containerScanPathVars.projectName
+                        env.SNYK_SEVERITY = containerScanPathVars.severity
+                        env.SNYK_ORGANIZATION = containerScanPathVars.snykOrg
+                        env.SNYK_SECRET = containerScanPathVars.snykSecret
+                    }
+                    if(env.SNYK_SEVERITY == null || env.SNYK_SEVERITY == ''){
+                        env.SNYK_CONTINUE_ON_ERROR=true
+                    }
+                    else{
+                        env.SNYK_CONTINUE_ON_ERROR=false
+                    }                    
 
 
                     if (env.DEPLOYMENT_TYPE == 'KUBERNETES' || env.DEPLOYMENT_TYPE == 'OPENSHIFT'){
@@ -352,6 +373,22 @@ pipeline {
                                                         vulnerablePackageName(action: 'Fail', contains: 'nginx')
                                                 ]
                                 }
+                                if(env.CONTAINERSCANTYPE == 'SNYK'){
+                                        withCredentials([string(credentialsId: "$SNYK_SECRET", variable: 'SNYK_TOKEN')]) {
+                                            if(env.SNYK_CONTINUE_ON_ERROR == "true"){
+                                                sh """
+                                                set +e
+                                                snyk container monitor "$REGISTRY_URL:$BUILD_TAG" --project-name="$SNYK_PROJECTNAME" --org="$SNYK_ORGANIZATION"
+                                                snyk container test "$REGISTRY_URL:$BUILD_TAG" "$SNYK_SEVERITY" --exclude-app-vulns --project-name="$SNYK_PROJECTNAME" --org="$SNYK_ORGANIZATION" || true
+                                                """
+                                            }
+                                            else{
+                                                sh 'snyk container monitor "$REGISTRY_URL:$BUILD_TAG" --project-name="$SNYK_PROJECTNAME" --org="$SNYK_ORGANIZATION" '
+                                                sh 'snyk container test "$REGISTRY_URL:$BUILD_TAG" "$SNYK_SEVERITY" --exclude-app-vulns --project-name="$SNYK_PROJECTNAME" --org="$SNYK_ORGANIZATION" '
+                                            }
+
+                                        }
+                                }                                
                                 if(env.CONTAINERSCANTYPE == 'SYSDIG'){
                                    sh 'echo  $REGISTRY_URL:$BUILD_TAG > sysdig_secure_images'
                                         sysdig inlineScanning: true, bailOnFail: true, bailOnPluginFail: true, name: 'sysdig_secure_images'
@@ -561,7 +598,7 @@ pipeline {
                                            echo "context: $CONTEXT" >> Helm.yaml
                                            cat Helm.yaml
                                            sed -i s+#SERVICE_NAME#+"$helmReleaseName"+g ./helm_chart/values.yaml ./helm_chart/Chart.yaml
-                                           docker run --rm  --user root -v "$KUBECONFIG":"$KUBECONFIG" -e KUBECONFIG="$KUBECONFIG" -v "$WORKSPACE":/apps -w /apps $HELM_IMAGE_VERSION upgrade --install "$helmReleaseName" -n "$namespace_name" helm_chart --atomic --timeout 300s --set image.repository="$REGISTRY_URL" --set image.tag="$BUILD_TAG" --set image.registrySecret="$kube_secret_name_for_registry"  --set service.internalport="$SERVICE_PORT" -f Helm.yaml
+                                           docker run --rm  --user root -v "$KUBECONFIG":"$KUBECONFIG" -e KUBECONFIG="$KUBECONFIG" -v "$WORKSPACE":/apps -w /apps $HELM_IMAGE_VERSION upgrade --install "$helmReleaseName" -n "$namespace_name" helm_chart --rollback-on-failure --timeout 300s --set image.repository="$REGISTRY_URL" --set image.tag="$BUILD_TAG" --set image.registrySecret="$kube_secret_name_for_registry"  --set service.internalport="$SERVICE_PORT" -f Helm.yaml
                                            '''
                                         }
                                     }
@@ -602,14 +639,14 @@ pipeline {
     }
 
     post {
-        always { 
-            sh """ sudo chown -R `id -u`:`id -g` "$WORKSPACE" """
+        always {
             script {
-                        withCredentials([string(credentialsId: "$AGENTAPIKEY", variable: 'agentApiKey')]) {
-                            pushToCollector(agentApiKey)
-                        }
-                    }
-        }        
+                withCredentials([string(credentialsId: env.AGENTAPIKEY, variable: 'AGENT_API_KEY')]) {
+                    pushToCollector()
+                }
+            }
+            sh """ sudo chown -R `id -u`:`id -g` "$WORKSPACE"* """
+        }       
         cleanup {
             sh 'docker  rmi  $REGISTRY_URL:$BUILD_TAG $REGISTRY_URL:latest || true'
         }
