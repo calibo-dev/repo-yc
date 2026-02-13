@@ -48,9 +48,9 @@ spec:
           securityContext:
 {{ toYaml .Values.securityContext | indent 12 }}
           env:
-            - name: context
+            - name: CONTEXT
               value: {{ .Values.context }}
-            - name: port
+            - name: PORT
               value: "{{ .Values.service.internalport }}"
             {{- with .Values.extraEnv }}
             {{- toYaml . | nindent 12 }}

@@ -75,7 +75,7 @@ pipeline {
 
         JENKINS_METADATA = "${JENKINS_METADATA}"
 
-        PYTHON_IMAGE_VERSION = "python:3.12.2-slim" //https://hub.docker.com/_/python/tags
+        PYTHON_IMAGE_VERSION = "python:3.13.0-slim" //https://hub.docker.com/_/python/tags
         KUBECTL_IMAGE_VERSION = "public.ecr.aws/lazsa/kubectl:latest" //https://hub.docker.com/r/bitnami/kubectl/tags
         HELM_IMAGE_VERSION = "alpine/helm:4" //https://hub.docker.com/r/alpine/helm/tags
         OC_IMAGE_VERSION = "quay.io/openshift/origin-cli:4.9.0" //https://quay.io/repository/openshift/origin-cli?tab=tags
