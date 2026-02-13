@@ -38,9 +38,15 @@ spec:
 {{- else if .Values.serviceAccountName }}
       serviceAccountName: {{ .Values.serviceAccountName }}
       automountServiceAccountToken: {{ .Values.mountServiceAccountToken }}
-{{- end }}      
+{{- end }}
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- if .Values.image.registrySecret }}
       imagePullSecrets:
-        - name: {{ .Values.image.registrySecret }}
+        - name: {{ .Values.image.registrySecret | quote }}
+{{- end }}
       containers:
         - name: {{ .Chart.Name }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
@@ -49,16 +55,16 @@ spec:
 {{ toYaml .Values.securityContext | indent 12 }}
           env:
             - name: CONTEXT
-              value: {{ .Values.context }}
+              value: {{ .Values.context | quote }}
             - name: PORT
               value: "{{ .Values.service.internalport }}"
             {{- with .Values.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
+          {{- with .Values.extraEnvFrom }}
           envFrom:
-            {{- with .Values.extraEnvFrom }}
             {{- toYaml . | nindent 12 }}
-            {{- end }}
+          {{- end }}
 
           # volumeMounts:
           #   - name: efs-pvc
@@ -72,10 +78,16 @@ spec:
           {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
-{{- if .Values.volumes.mounts.enabled }}
+{{- if or .Values.tmpDir.enabled .Values.volumes.mounts.enabled }}
           volumeMounts:
+          {{- if .Values.tmpDir.enabled }}
+            - name: tmp
+              mountPath: /tmp
+          {{- end }}
+          {{- if .Values.volumes.mounts.enabled }}
           {{- with .Values.volumes.mounts.data }}
           {{- toYaml . | nindent 12 }}
+          {{- end }}
           {{- end }}
 {{- end }}
 
@@ -91,10 +103,26 @@ spec:
           startupProbe:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-{{- if .Values.volumes.enabled }}
+{{- if or .Values.tmpDir.enabled .Values.volumes.enabled }}
       volumes:
+      {{- if .Values.tmpDir.enabled }}
+        - name: tmp
+          emptyDir:
+            {{- if or .Values.tmpDir.medium .Values.tmpDir.sizeLimit }}
+            {{- if .Values.tmpDir.medium }}
+            medium: {{ .Values.tmpDir.medium }}
+            {{- end }}
+            {{- if .Values.tmpDir.sizeLimit }}
+            sizeLimit: {{ .Values.tmpDir.sizeLimit }}
+            {{- end }}
+            {{- else }}
+            {}
+            {{- end }}
+      {{- end }}
+      {{- if .Values.volumes.enabled }}
       {{- with .Values.volumes.data }}
       {{- toYaml . | nindent 8 }}
+      {{- end }}
       {{- end }}
 {{- end }}
       # volumes:
