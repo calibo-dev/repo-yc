@@ -1,10 +1,10 @@
 replicaCount: 1
 
 image:
-  repository: REGISTRY_URL
-  tag: BUILD_ID
-  pullPolicy: Always
-  registrySecret: REGISTRY_SECRET_ID
+  repository: nginx
+  tag: latest
+  pullPolicy: IfNotPresent
+  #registrySecret: REGISTRY_SECRET_ID
 
 nameOverride: #SERVICE_NAME#
 fullnameOverride: ""
@@ -25,9 +25,12 @@ updateStrategy:
 ingress:
   enabled: false
   ingressClass: nginx
+  tls: 
+    enabled: false
+    secretName: REPLACE_WITH_YOUR_SECRET_NAME
   #annotations:
   paths:
-    path: /RELEASE_NAME
+    path: /calibo
   albAnnotations:
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80}]'
     alb.ingress.kubernetes.io/load-balancer-attributes: idle_timeout.timeout_seconds=600
@@ -39,31 +42,63 @@ ingress:
   controllerType: nginx
   nginxAnnotations:
     nginx.ingress.kubernetes.io/use-regex: "true"
-    nginx.ingress.kubernetes.io/client-body-buffer-size: 500m
-    nginx.ingress.kubernetes.io/proxy-body-size: 100m
-    nginx.ingress.kubernetes.io/proxy-buffer-size: 100m
-    nginx.ingress.kubernetes.io/proxy-connect-timeout: "600"
-    nginx.ingress.kubernetes.io/proxy-max-temp-file-size: 100m
-    nginx.ingress.kubernetes.io/proxy-next-upstream-timeout: "600"
-    nginx.ingress.kubernetes.io/proxy-read-timeout: "600"
-    nginx.ingress.kubernetes.io/proxy-send-timeout: "600"
   #nginxExtraAnnotations:
+  ## Use below to use Traefik Ingress with middleware or trust store
+  traefik: 
+    tlsStore:
+      enabled: false
+    middleware:
+      enabled: false
+      definitions:
+        strip-path:
+          spec:
+            stripPrefix:
+              prefixes:
+                - /calibo
+        security-headers:
+          spec:
+            headers:
+              contentTypeNosniff: true
+              frameDeny: true
+              stsSeconds: 31536000
+              stsIncludeSubdomains: true
+        rate-limit:
+          spec:
+            rateLimit:
+              average: 10
+              burst: 20
+      attach:
+        - strip-path
+        - security-headers
+
 
 
 context: CONTEXT_PATH
 serviceAccountName: default
 mountServiceAccountToken: false
 
-#securityContext:
-#  runAsUser: 1000
-#  runAsNonRoot: false
-#  readOnlyRootFilesystem: false
-#  allowPrivilegeEscalation: true
-#  privileged: true
-#  capabilities:
-#    drop:
-#      - NET_RAW
-#      - ALL
+securityContext:
+  runAsUser: 10001
+  runAsNonRoot: true
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false
+  privileged: false
+  seccompProfile:
+    type: RuntimeDefault
+  capabilities:
+    drop:
+      - NET_RAW
+      - ALL
+
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+tmpDir:
+  enabled: true
+  # medium: Memory
+  # sizeLimit: 64Mi
 
 resources: {}
   # We usually recommend not to specify default resources and to leave this as a conscious
@@ -173,12 +208,12 @@ probes:
 
 volumes:
   enabled: false
-  data:
-  - name: chroma-storage
-    persistentVolumeClaim:
-      claimName: chroma-pvc
+# data:
+# - name: efs-pvc-2
+#   persistentVolumeClaim:
+#    claimName: efs
   mounts:
     enabled: false
-    data:
-    - name: chroma-storage
-      mountPath: /app/chroma_db
+#   data:
+#     - mountPath: "/var/www/html0"
+#       name: efs-pvc-2
