@@ -6,8 +6,8 @@ WORKDIR /app
 # Copy dependency files do NOT try to install the project (sources aren’t here yet)
 COPY pyproject.toml uv.lock ./
 
-# Install dependencies using uv
-RUN uv sync --frozen --no-dev --no-install-project
+# Install dependencies (locked, reproducible)
+RUN uv sync --frozen --no-dev
 
 # ------------- Runtime Stage -------------
 FROM python:3.13-slim AS runtime
@@ -19,7 +19,7 @@ RUN apt-get update -y \
     && rm -rf /var/lib/apt/lists/* \
     && rm -rf /tmp/* /var/tmp/*
 
-# Runtime environment with security settings
+# Runtime environment configuration
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app/src \
@@ -41,6 +41,9 @@ WORKDIR /app
 # Copy the virtual environment from builder
 COPY --from=builder /app/.venv /app/.venv
 
+# Ensure venv is executable
+RUN chmod -R 755 /app/.venv
+
 # Make sure to use venv
 ENV PATH="/app/.venv/bin:$PATH"
 
@@ -51,7 +54,8 @@ COPY --chown=calibo:calibo knowledge ./knowledge
 # Create directories that the app might need to write to
 RUN mkdir -p /app/.local /app/.cache \
     && chown -R calibo:calibo /app/.local /app/.cache
-# Security: Set restrictive file permissions
+
+# Restrictive permissions
 RUN chmod 755 /app \
     && chmod -R 755 /app/src \
     && chmod -R 755 /app/knowledge \
