@@ -17,8 +17,25 @@ warnings.filterwarnings("ignore", category=SyntaxWarning, module="pysbd")
 # Replace with inputs you want to test with, it will automatically
 # interpolate any tasks and agents information
 
-# init Fast api
-app = FastAPI(root_path=f"/{os.getenv('CONTEXT', 'crewai-agent')}")
+
+def _normalize_context(raw_context: str | None) -> str:
+    """Return a stable path prefix like '/testing' or ''."""
+    if not raw_context:
+        return ""
+
+    normalized = raw_context.strip()
+    if not normalized or normalized == "/":
+        return ""
+
+    normalized = "/" + normalized.strip("/")
+    return normalized
+
+
+CONTEXT_PATH = _normalize_context(os.getenv("CONTEXT"))
+
+# `root_path` helps when the app is mounted behind a reverse proxy.
+# The extra prefixed routes below keep direct uvicorn access working too.
+app = FastAPI(root_path=CONTEXT_PATH)
 
 
 @app.get("/health")
@@ -128,6 +145,21 @@ async def ask(request: TopicRequest):
         return {"result": result}
     except Exception as e:
         return {"error": f"An error occurred while running the crew: {e}"}
+
+
+if CONTEXT_PATH:
+    app.add_api_route(
+        f"{CONTEXT_PATH}/health",
+        health_check,
+        methods=["GET"],
+        include_in_schema=False,
+    )
+    app.add_api_route(
+        f"{CONTEXT_PATH}/ask",
+        ask,
+        methods=["POST"],
+        include_in_schema=False,
+    )
 
 if __name__ == "__main__":
     uvicorn.run("latest_ai_development.main:app", host="0.0.0.0", port=int(os.getenv("PORT",8080)))
