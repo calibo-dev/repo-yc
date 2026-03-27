@@ -26,7 +26,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     CONTEXT=/ \
-    PORT=8080
+    PORT=8080 \
+    HOME=/tmp \
+    XDG_DATA_HOME=/tmp/.local/share \
+    XDG_CACHE_HOME=/tmp/.cache \
+    XDG_CONFIG_HOME=/tmp/.config
 
 
 # Security: Create restricted non-root user with minimal permissions
@@ -51,17 +55,15 @@ ENV PATH="/app/.venv/bin:$PATH"
 COPY --chown=calibo:calibo src ./src
 COPY --chown=calibo:calibo knowledge ./knowledge
 
-# Create directories that the app might need to write to
-RUN mkdir -p /app/.local /app/.cache \
-    && chown -R calibo:calibo /app/.local /app/.cache
+# Create actual writable runtime directories
+RUN mkdir -p /tmp/.local/share /tmp/.cache /tmp/.config \
+    && chown -R calibo:calibo /tmp
 
-# Restrictive permissions
 RUN chmod 755 /app \
+    && chmod 1777 /tmp \
     && chmod -R 755 /app/src \
     && chmod -R 755 /app/knowledge \
     && chmod -R 755 /app/.venv \
-    && chmod -R 755 /app/.local \
-    && chmod -R 755 /app/.cache \
     && find /app/src -name "*.py" -exec chmod 644 {} \;
 
 # Security: Clean up
@@ -70,7 +72,6 @@ RUN apt-get autoremove -y \
     && rm -rf /var/cache/apt/* \
     && rm -rf /usr/share/doc/* \
     && rm -rf /usr/share/man/* \
-    && rm -rf /tmp/* \
     && rm -rf /var/tmp/*
 
 # Switch to non-root user
@@ -78,7 +79,6 @@ USER calibo
 
 # Security: Use dumb-init to handle signals properly and gunicorn security settings
 ENTRYPOINT ["tini", "--"]
-# Default command with security considerations
+
+# Default command with security considerations 
 CMD ["python", "-m", "latest_ai_development.main"]
-
-
