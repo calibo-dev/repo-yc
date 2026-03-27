@@ -46,6 +46,19 @@ class LatestAiDevelopment():
             api_key=openai_api_key,
             temperature=0.7
         )
+    elif provider == "GEMINI":
+        gemini_api_key_secret = os.getenv("GEMINI_API_KEY_SECRET")
+        gemini_api_key = secrets_manager.get_secret(gemini_api_key_secret)
+
+        if not gemini_api_key:
+            raise ValueError("PROVIDER is set to GEMINI but GEMINI_API_KEY_SECRET environment variable is not set, which is mandatory for getting the GEMINI API KEY.")
+        
+        # Use OpenAI configuration
+        llm = LLM(
+            model="gemini/gemini-2.5-flash",
+            api_key=gemini_api_key,
+            temperature=0.7
+        )
     else:
         # Use Ollama configuration (default)
         llm = LLM(
