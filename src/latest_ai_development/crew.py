@@ -31,7 +31,7 @@ class LatestAiDevelopment():
     # LLM provider selection based on PROVIDER environment variable
     # If PROVIDER=OPENAI, use OpenAI GPT-4.1-mini (requires OPENAI_API_KEY)
     # If PROVIDER=OLLAMA or not set, use Ollama with llama3.2
-    provider = os.getenv("PROVIDER", "OLLAMA").upper()
+    provider = os.getenv("PROVIDER", "OLLAMA")
     
     if provider == "OpenAI":
         openai_api_key_secret = os.getenv("OPENAI_API_KEY_SECRET")
