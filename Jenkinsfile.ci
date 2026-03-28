@@ -160,23 +160,23 @@ pipeline {
                                  if (env.SONAR_CREDENTIAL_ID != null && env.SONAR_CREDENTIAL_ID != '') {
                                      withCredentials([usernamePassword(credentialsId: "$SONAR_CREDENTIAL_ID", usernameVariable: 'USERNAME', passwordVariable: 'PASSWORD')]) {
                                        sh '''
-                                            docker run \
-                                            -e SONAR_TOKEN="$PASSWORD" \
-                                            -v "$WORKSPACE":/app \
-                                            -w /app \
-                                            $SONAR_IMAGE_VERSION \
-                                            -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
-                                            -Dsonar.projectName="$SONAR_PROJECT_KEY" \
-                                            -Dsonar.host.url="$SONAR_HOST" \
-                                            -Dsonar.organization="$SONAR_ORG" \
-                                            -Dsonar.sources=src \
-                                            -Dsonar.tests=tests \
-                                            -Dsonar.exclusions=helm_chart/** \
-                                            -Dsonar.python.version=3.13 \
-                                            -Dsonar.python.coverage.reportPaths=coverage.xml \
-                                            -Dsonar.python.xunit.reportPath=testreport.xml \
-                                            -Dsonar.coverage.jacoco.xmlReportPaths= \
-                                            '''
+                                        docker run \
+                                        -e SONAR_TOKEN="$PASSWORD" \
+                                        -v "$WORKSPACE":/app \
+                                        -w /app \
+                                        $SONAR_IMAGE_VERSION \
+                                        -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
+                                        -Dsonar.projectName="$SONAR_PROJECT_KEY" \
+                                        -Dsonar.host.url="$SONAR_HOST" \
+                                        -Dsonar.organization="$SONAR_ORG" \
+                                        -Dsonar.sources=src \
+                                        -Dsonar.tests=tests \
+                                        -Dsonar.test.inclusions=tests/**/*.py \
+                                        -Dsonar.exclusions=helm_chart/** \
+                                        -Dsonar.python.version=3.13 \
+                                        -Dsonar.python.coverage.reportPaths=coverage.xml \
+                                        -Dsonar.python.xunit.reportPath=testreport.xml
+                                        '''
                                      }
                                  }
                             }
