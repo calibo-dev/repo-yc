@@ -276,9 +276,10 @@ pipeline {
                             pushToCollector()
                         }
                     }
-                    sh 'chown -R "$(id -u):$(id -g)" "$WORKSPACE"'
                 }
                 cleanup {
+                    cleanWs()
+                    sh 'chown -R "$(id -u):$(id -g)" "$WORKSPACE"'
                     sh 'docker  rmi  $REGISTRY_URL:$BUILD_TAG $REGISTRY_URL:latest || true'
                 }
             }
