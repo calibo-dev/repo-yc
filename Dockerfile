@@ -59,9 +59,7 @@ COPY --chown=calibo:calibo knowledge ./knowledge
 RUN mkdir -p /tmp/.local/share /tmp/.cache /tmp/.config \
     && chown -R calibo:calibo /tmp
 
-# If any application wants to write files in container...use /app
-RUN chmod -R 755 /app \ 
-    && chmod -R 750 /app \
+RUN chmod 755 /app \
     && chmod 1777 /tmp \
     && chmod -R 755 /app/src \
     && chmod -R 755 /app/knowledge \
