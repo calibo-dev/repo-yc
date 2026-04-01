@@ -55,9 +55,6 @@ ENV PATH="/app/.venv/bin:$PATH"
 COPY --chown=calibo:calibo src ./src
 COPY --chown=calibo:calibo knowledge ./knowledge
 
-RUN mkdir data \
-    && chown -R calibo:calibo data
-
 # Create actual writable runtime directories
 RUN mkdir -p /tmp/.local/share /tmp/.cache /tmp/.config \
     && chown -R calibo:calibo /tmp
@@ -67,6 +64,9 @@ RUN chmod 755 /app \
     && chmod -R 755 /app/src \
     && chmod -R 755 /app/knowledge \
     && chmod -R 755 /app/.venv \
+    && mkdir -p /app/data \
+    && chown -R calibo:calibo /app/data \ 
+    && chmod -R 750 /app/data \
     && find /app/src -name "*.py" -exec chmod 644 {} \;
 
 # Security: Clean up
