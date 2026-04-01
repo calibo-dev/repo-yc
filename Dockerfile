@@ -61,17 +61,12 @@ RUN mkdir -p /tmp/.local/share /tmp/.cache /tmp/.config \
 
 # If any application wants to write files in container...use /app
 RUN chmod -R 755 /app \ 
+    && chmod -R 750 /app \
     && chmod 1777 /tmp \
     && chmod -R 755 /app/src \
     && chmod -R 755 /app/knowledge \
     && chmod -R 755 /app/.venv \
-    && find /app/.venv -type d -exec chmod 755 {} \; \
-    && find /app/.venv -type f -exec chmod 644 {} \; \
-    && find /app/.venv/bin -type f -exec chmod 755 {} \; \
-    && find /app/src -type d -exec chmod 755 {} \; \
-    && find /app/src -type f -name "*.py" -exec chmod 644 {} \; \
-    && find /app/knowledge -type d -exec chmod 755 {} \; \
-    && find /app/knowledge -type f -exec chmod 644 {} \;
+    && find /app/src -name "*.py" -exec chmod 644 {} \;
 
 # Security: Clean up
 RUN apt-get autoremove -y \
