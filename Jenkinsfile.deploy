@@ -67,16 +67,31 @@ def pushToCollector() {
     def metadataVars = parseJsonArray(metaDataProperties)
 
     if (metadataVars.tenant != '' && metadataVars.lazsaDomainUri != '') {
-        withEnv([ "TENANT=${metadataVars.tenant}", "DOMAIN=${metadataVars.lazsaDomainUri}", "AGENT_ID=${metadataVars.agentId}",
-            "CONFIG_ID=${metadataVars.devopsSettingId}", "PIPELINE_ID=${metadataVars.pipelineId}"]) {
-            sh '''
-                curl --show-error --silent -i --request POST "$DOMAIN/collector/orchestrator/devops/details" \
-                -H "X-TenantID: $TENANT" -H "Content-Type: application/json" \
-                -d '{ \"jobName\" : \"$JOB_BASE_NAME\", \"projectPath\" : \"$JOB_NAME\", \"agentId\" : \"$AGENT_ID\",
-                  \"devopsConfigId\" : \"$CONFIG_ID\", \"agentApiKey\" : \"$AGENT_API_KEY\", \"buildNumber\" : \"$BUILD_NUMBER\",
-                  \"pipelineId\" : \"$PIPELINE_ID\" }'
-            '''
-        }
+        withEnv([
+        "TENANT=${metadataVars.tenant}",
+        "DOMAIN=${metadataVars.lazsaDomainUri}",
+        "AGENT_ID=${metadataVars.agentId}",
+        "CONFIG_ID=${metadataVars.devopsSettingId}",
+        "PIPELINE_ID=${metadataVars.pipelineId}"
+    ]) {
+        sh(script: '''
+            curl --show-error --silent -i --request POST "$DOMAIN/collector/orchestrator/devops/details" \
+              -H "X-TenantID: $TENANT" \
+              -H "Content-Type: application/json" \
+              --data @- <<EOF
+            {
+              "jobName": "$JOB_BASE_NAME",
+              "projectPath": "$JOB_NAME",
+              "agentId": "$AGENT_ID",
+              "devopsConfigId": "$CONFIG_ID",
+              "agentApiKey": "$AGENT_API_KEY",
+              "buildNumber": "$BUILD_NUMBER",
+              "pipelineId": "$PIPELINE_ID"
+            }
+        EOF
+        '''.stripIndent())
+      }
+
     }
 }
 
