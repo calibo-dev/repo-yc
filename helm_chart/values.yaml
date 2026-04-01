@@ -97,15 +97,12 @@ podSecurityContext:
 
 tmpDir:
   enabled: true
-  # medium: Memory
-  # sizeLimit: 64Mi
 
 volumes:
   enabled: true
   data:
     - name: appdata
       emptyDir: {}
-      
   mounts:
     enabled: true
     data:
