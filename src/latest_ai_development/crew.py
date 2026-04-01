@@ -31,9 +31,9 @@ class LatestAiDevelopment():
     # LLM provider selection based on PROVIDER environment variable
     # If PROVIDER=OPENAI, use OpenAI GPT-4.1-mini (requires OPENAI_API_KEY)
     # If PROVIDER=OLLAMA or not set, use Ollama with llama3.2
-    provider = os.getenv("PROVIDER", "OLLAMA")
+    provider = os.getenv("PROVIDER", "OLLAMA").upper()
     
-    if provider == "OpenAI":
+    if provider == "OPENAI":
         openai_api_key_secret = os.getenv("OPENAI_API_KEY_SECRET")
         openai_api_key = secrets_manager.get_secret(openai_api_key_secret)
 
@@ -46,7 +46,7 @@ class LatestAiDevelopment():
             api_key=openai_api_key,
             temperature=0.7
         )
-    elif provider == "GeminiAI":
+    elif provider == "GEMINIAI":
         gemini_api_key_secret = os.getenv("GEMINI_API_KEY_SECRET")
         gemini_api_key = secrets_manager.get_secret(gemini_api_key_secret)
 
