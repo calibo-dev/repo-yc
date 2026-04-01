@@ -64,6 +64,8 @@ RUN chmod 755 /app \
     && chmod -R 755 /app/src \
     && chmod -R 755 /app/knowledge \
     && chmod -R 755 /app/.venv \
+    && mkdir -p /app/data \
+    && chmod 750 /app/data \
     && find /app/src -name "*.py" -exec chmod 644 {} \;
 
 # Security: Clean up
