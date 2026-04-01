@@ -126,7 +126,6 @@ spec:
       {{- with .Values.volumes.data }}
 {{ toYaml . | nindent 6 }}
       {{- end }}
-      {{- end }}
 {{- end }}
       {{- end }}
       {{- if .Values.volumes.enabled }}
