@@ -21,15 +21,15 @@ spec:
         app.kubernetes.io/name: {{ include "#RELEASE_NAME#.name" . }}
         app.kubernetes.io/instance: {{ .Release.Name }}
       annotations:
-        releaseTime: {{ dateInZone "2006-01-02 15:04:05Z" (now) "UTC"| quote }}
+        releaseTime: {{ dateInZone "2006-01-02 15:04:05Z" (now) "UTC" | quote }}
 {{- if .Values.vault }}
-  {{- if eq .Values.vault.type "vault" }}
-        vault.hashicorp.com/agent-inject: 'true'
+{{- if eq .Values.vault.type "vault" }}
+        vault.hashicorp.com/agent-inject: "true"
         vault.hashicorp.com/role: {{ .Values.vault.role }}
-      {{- range .Values.vault.secretPath }}
-        vault.hashicorp.com/agent-inject-secret-{{ .fileName}}: {{ .path }}
-      {{- end }}
-  {{- end }}
+{{- range .Values.vault.secretPath }}
+        vault.hashicorp.com/agent-inject-secret-{{ .fileName }}: {{ .path }}
+{{- end }}
+{{- end }}
 {{- end }}
     spec:
 {{- if .Values.vault }}
@@ -39,10 +39,10 @@ spec:
       serviceAccountName: {{ .Values.serviceAccountName }}
       automountServiceAccountToken: {{ .Values.mountServiceAccountToken }}
 {{- end }}
-      {{- with .Values.podSecurityContext }}
+{{- with .Values.podSecurityContext }}
       securityContext:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
+{{ toYaml . | nindent 8 }}
+{{- end }}
 {{- if .Values.image.registrySecret }}
       imagePullSecrets:
         - name: {{ .Values.image.registrySecret | quote }}
@@ -60,86 +60,73 @@ spec:
               value: "{{ .Values.service.internalport }}"
             - name: GUNICORN_CMD_ARGS
               value: "--bind=0.0.0.0:{{ .Values.service.internalport }}"
-            {{- with .Values.extraEnv }}
-            {{- toYaml . | nindent 12 }}
-            {{- end }}
-          {{- with .Values.extraEnvFrom }}
+{{- with .Values.extraEnv }}
+{{ toYaml . | nindent 12 }}
+{{- end }}
+{{- with .Values.extraEnvFrom }}
           envFrom:
-            {{- toYaml . | nindent 12 }}
-          {{- end }}
-
-          # volumeMounts:
-          #   - name: efs-pvc
-          #     mountPath: ./src/main/resources
+{{ toYaml . | nindent 12 }}
+{{- end }}
           ports:
             - name: http
               containerPort: {{ .Values.service.internalport }}
               protocol: TCP
-          {{- with .Values.extraPorts }}
-          {{- toYaml . | nindent 12 }}
-          {{- end }}
+{{- with .Values.extraPorts }}
+{{ toYaml . | nindent 12 }}
+{{- end }}
           resources:
-            {{- toYaml .Values.resources | nindent 12 }}
+{{ toYaml .Values.resources | nindent 12 }}
 {{- if or .Values.tmpDir.enabled .Values.volumes.mounts.enabled }}
           volumeMounts:
-          {{- if .Values.tmpDir.enabled }}
+{{- if .Values.tmpDir.enabled }}
             - name: tmp
               mountPath: /tmp
-          {{- end }}
-          {{- if .Values.volumes.mounts.enabled }}
-          {{- with .Values.volumes.mounts.data }}
-          {{- toYaml . | nindent 12 }}
-          {{- end }}
-          {{- end }}
 {{- end }}
-
-          {{- with .Values.probes.livenessProbe }}
+{{- if .Values.volumes.mounts.enabled }}
+{{ toYaml .Values.volumes.mounts.data | nindent 12 }}
+{{- end }}
+{{- end }}
+{{- with .Values.probes.livenessProbe }}
           livenessProbe:
-            {{- toYaml . | nindent 12 }}
-          {{- end }}
-          {{- with .Values.probes.readinessProbe }}
+{{ toYaml . | nindent 12 }}
+{{- end }}
+{{- with .Values.probes.readinessProbe }}
           readinessProbe:
-            {{- toYaml . | nindent 12 }}
-          {{- end }}
-          {{- with .Values.probes.startupProbe }}
+{{ toYaml . | nindent 12 }}
+{{- end }}
+{{- with .Values.probes.startupProbe }}
           startupProbe:
-            {{- toYaml . | nindent 12 }}
-          {{- end }}
+{{ toYaml . | nindent 12 }}
+{{- end }}
 {{- if or .Values.tmpDir.enabled .Values.volumes.enabled }}
       volumes:
-      {{- if .Values.tmpDir.enabled }}
+{{- if .Values.tmpDir.enabled }}
         - name: tmp
           emptyDir:
-            {{- if or .Values.tmpDir.medium .Values.tmpDir.sizeLimit }}
-            {{- if .Values.tmpDir.medium }}
+{{- if or .Values.tmpDir.medium .Values.tmpDir.sizeLimit }}
+{{- if .Values.tmpDir.medium }}
             medium: {{ .Values.tmpDir.medium }}
-            {{- end }}
-            {{- if .Values.tmpDir.sizeLimit }}
-            sizeLimit: {{ .Values.tmpDir.sizeLimit }}
-            {{- end }}
-            {{- else }}
-            {}
-            {{- end }}
-      {{- end }}
-      {{- if .Values.volumes.enabled }}
-      {{- with .Values.volumes.data }}
-      {{- toYaml . | nindent 8 }}
-      {{- end }}
-      {{- end }}
 {{- end }}
-      # volumes:
-      #   - name: efs-pvc
-      #     persistentVolumeClaim:
-      #     claimName: efs
-      {{- with .Values.nodeSelector }}
+{{- if .Values.tmpDir.sizeLimit }}
+            sizeLimit: {{ .Values.tmpDir.sizeLimit }}
+{{- end }}
+{{- else }}
+            {}
+{{- end }}
+{{- end }}
+{{- if .Values.volumes.enabled }}
+{{ toYaml .Values.volumes.data | nindent 8 }}
+{{- end }}
+{{- end }}
+{{- with .Values.nodeSelector }}
       nodeSelector:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
-      {{- with .Values.affinity }}
+{{ toYaml . | nindent 8 }}
+{{- end }}
+{{- with .Values.affinity }}
       affinity:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
-      {{- with .Values.tolerations }}
+{{ toYaml . | nindent 8 }}
+{{- end }}
+{{- with .Values.tolerations }}
       tolerations:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
+{{ toYaml . | nindent 8 }}
+{{- end }}
