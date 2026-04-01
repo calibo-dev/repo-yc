@@ -57,7 +57,7 @@ COPY --chown=calibo:calibo knowledge ./knowledge
 
 # Create actual writable runtime directories
 RUN mkdir -p /tmp/.local/share /tmp/.cache /tmp/.config \
-    && chown -R calibo:calibo /tmp /app app/src /app/knowledge
+    && chown -R calibo:calibo /tmp /app /app/src /app/knowledge
 
 # If any application wants to write files in container...use /app
 RUN chmod -R 755 /app \ 
