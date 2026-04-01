@@ -97,7 +97,7 @@ class LatestAiDevelopment():
     def reporting_task(self) -> Task:
         return Task(
             config=self.tasks_config['reporting_task'], # type: ignore[index]
-            output_file='report.md'
+            output_file='/data/report.md'
         )
 
     @crew
