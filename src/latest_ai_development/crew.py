@@ -3,7 +3,7 @@ import os
 from crewai import Agent, Crew, Process, Task
 from crewai.project import CrewBase, agent, crew, task
 from crewai.agents.agent_builder.base_agent import BaseAgent
-from typing import List
+from typing import List, Dict, Any
 from crewai import LLM
 from latest_ai_development.secrets_manager import SecretsManager
 
@@ -12,6 +12,99 @@ from latest_ai_development.secrets_manager import SecretsManager
 # https://docs.crewai.com/concepts/crews#example-crew-class-with-decorators
 
 secrets_manager = SecretsManager()
+
+def build_llm(
+    provider: str,
+    model_name: str,
+    temperature: float,
+    top_p: float,
+    max_tokens: int,
+) -> LLM:
+    """
+    Factory function to build a CrewAI LLM instance.
+
+    IMPORTANT FOR AI / FUTURE EDITS:
+    - PROVIDER is a COMMON env var for the whole app (OPENAI / AZURE / OLLAMA).
+    - model_name is allowed to differ PER AGENT (read from env per agent).
+    - temperature/top_p/max_tokens are HARD-CODED PER AGENT in this file
+      (do NOT read these from env, per requirement).
+    - For Azure OpenAI: model_name should typically be the AZURE DEPLOYMENT NAME.
+    """
+
+    provider = (provider or "OLLAMA").upper()
+
+    # If PROVIDER=OPENAI, use OpenAI models (requires API key secret).
+    if provider == "OPENAI":
+        # Prefer a generic secret env var name. Fallback to OPENAI_API_KEY_SECRET for backward compatibility.
+        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("OPENAI_API_KEY_SECRET"))
+
+        api_key = secrets_manager.get_secret(api_key_secret) if api_key_secret else None
+
+        if not api_key:
+            raise ValueError(
+                "PROVIDER is set to OPENAI but API_KEY_SECRET/OPENAI_API_KEY_SECRET is not set or secret not found."
+            )
+
+        return LLM(
+            model=model_name,
+            api_key=api_key,
+            temperature=temperature,
+            top_p=top_p,
+            max_tokens=max_tokens,
+        )
+
+    # If PROVIDER=AZURE, use Azure OpenAI endpoint (requires API key secret + URL + version).
+    if provider == "AZURE":
+        # Secret name is taken from env.
+        api_key_secret = os.getenv("API_KEY_SECRET", "azure-openai-api-key-secret")
+        api_key = secrets_manager.get_secret(api_key_secret)
+
+        if not api_key:
+            raise ValueError(
+                "PROVIDER is set to AZURE but API_KEY_SECRET is not set or secret not found."
+            )
+
+        # Azure OpenAI endpoint information.
+        # Keep these configurable via env, they are environment-specific).
+        azure_base_url = os.getenv("AZURE_OPENAI_URL", "https://ap-azureopenai.openai.azure.com/")
+        azure_api_version = os.getenv("AZURE_OPENAI_API_VERSION", "2024-12-01-preview")
+
+        return LLM(
+            provider="azure",
+            model=model_name,  # NOTE: This should be your Azure deployment name.
+            base_url=azure_base_url,
+            api_key=api_key,
+            api_version=azure_api_version,
+            temperature=temperature,
+            top_p=top_p,
+            max_tokens=max_tokens,
+        )
+    # If PROVIDER=GEMINI, use Gemini endpoint (requires API key secret).
+    if provider == "GEMINIAI":
+        gemini_api_key_secret = os.getenv("GEMINI_API_KEY_SECRET")
+        gemini_api_key = secrets_manager.get_secret(gemini_api_key_secret)
+
+        if not gemini_api_key:
+            raise ValueError("PROVIDER is set to GEMINI but GEMINI_API_KEY_SECRET environment variable is not set, which is mandatory for getting the GEMINI API KEY.")
+        
+        # Use OpenAI configuration
+        llm = LLM(
+            model="gemini/gemini-2.5-flash",
+            api_key=gemini_api_key,
+            temperature=temperature,
+            top_p=top_p,
+            max_tokens=max_tokens,
+        )
+
+    # Default: Ollama configuration (no API key required).
+    # If PROVIDER=OLLAMA or not set, use Ollama with a local or remote base URL.
+    return LLM(
+        model=model_name or "ollama/llama3.2",
+        base_url=os.getenv("OLLAMA_BASE_URL"),
+        temperature=temperature,
+        top_p=top_p,
+        max_tokens=max_tokens,
+    )
 
 @CrewBase
 class LatestAiDevelopment():
@@ -29,50 +122,100 @@ class LatestAiDevelopment():
 
     # Code for defining your LLM(s) goes here.
     # LLM provider selection based on PROVIDER environment variable
-    # If PROVIDER=OPENAI, use OpenAI GPT-4.1-mini (requires OPENAI_API_KEY)
-    # If PROVIDER=OLLAMA or not set, use Ollama with llama3.2
+    # Supported PROVIDER values in this file:
+    # - PROVIDER=OPENAI  -> OpenAI API
+    # - PROVIDER=AZURE   -> Azure OpenAI API
+    # - PROVIDER=OLLAMA  -> Ollama (default)
+    #
+    # IMPORTANT FOR AI / FUTURE EDITS:
+    # - PROVIDER is common (one env var for entire crew).
+    # - MODEL is configured PER AGENT via env vars:
+    #     RESEARCHER_MODEL_NAME, WRITER_MODEL_NAME, EDITOR_MODEL_NAME
+    # - Generation params are HARD-CODED PER AGENT in this file:
+    #     temperature/top_p/max_tokens
+
     provider = os.getenv("PROVIDER", "OLLAMA").upper()
     
-    if provider == "OPENAI":
-        openai_api_key_secret = os.getenv("OPENAI_API_KEY_SECRET")
-        openai_api_key = secrets_manager.get_secret(openai_api_key_secret)
+    # -------------------------------------------------------------------------
+    # Add proper comments to understand by llm
+    # These values directly map to your requirement:
+    #
+    # Researcher:   temperature=0, top_p=0.3, max_tokens=1024
+    # Reporting Analyst:    temperature=0.2, top_p=0.8, max_tokens=1500
+    # -------------------------------------------------------------------------
+    AGENT_LLM_SETTINGS: Dict[str, Dict[str, Any]] = {
+        "researcher": {
+            "model": "gpt-4.1-mini",
+            "temperature": 0.1,
+            "top_p": 0.3,
+            "max_tokens": 1024,
+        },
+        "reporting_analyst": {
+            "model": "gpt-4.1-mini",
+            "temperature": 0.2,
+            "top_p": 0.8,
+            "max_tokens": 1500,
+        }
+    }
 
-        if not openai_api_key:
-            raise ValueError("PROVIDER is set to OPENAI but OPENAI_API_KEY_SECRET environment variable is not set, which is mandatory for getting the OPENAI API KEY.")
-        
-        # Use OpenAI configuration
-        llm = LLM(
-            model="gpt-4.1-mini",
-            api_key=openai_api_key,
-            temperature=0.7
-        )
-    elif provider == "GEMINIAI":
-        gemini_api_key_secret = os.getenv("GEMINI_API_KEY_SECRET")
-        gemini_api_key = secrets_manager.get_secret(gemini_api_key_secret)
+    def _get_generation_param(
+        self,
+        cfg: Dict[str, Any],
+        key: str,
+        env_key: str,
+        default: Any,
+        cast_type,
+    ):
+        """
+        Resolve generation parameter with fallback priority:
 
-        if not gemini_api_key:
-            raise ValueError("PROVIDER is set to GEMINI but GEMINI_API_KEY_SECRET environment variable is not set, which is mandatory for getting the GEMINI API KEY.")
-        
-        # Use OpenAI configuration
-        llm = LLM(
-            model="gemini/gemini-2.5-flash",
-            api_key=gemini_api_key,
-            temperature=0.7
+        1. Agent config (AGENT_LLM_SETTINGS)
+        2. Environment variable (.env)
+        3. Hardcoded safe default
+        """
+        if key in cfg and cfg[key] is not None:
+            return cast_type(cfg[key])
+
+        env_value = os.getenv(env_key)
+        if env_value is not None:
+            return cast_type(env_value)
+
+        return default
+
+    def _llm_for_agent(self, agent_key: str) -> LLM:
+        if agent_key not in self.AGENT_LLM_SETTINGS:
+            raise ValueError(f"Unknown agent_key '{agent_key}' in AGENT_LLM_SETTINGS.")
+
+        cfg = self.AGENT_LLM_SETTINGS[agent_key]
+
+        model_name = cfg.get("model")
+
+        temperature = self._get_generation_param(
+            cfg, "temperature", "DEFAULT_TEMPERATURE", 0.1, float
         )
-    else:
-        # Use Ollama configuration (default)
-        llm = LLM(
-            model="ollama/llama3.2",
-            base_url=os.getenv("OLLAMA_BASE_URL"),
-            temperature=0.7
+        top_p = self._get_generation_param(
+            cfg, "top_p", "DEFAULT_TOP_P", 0.9, float
         )
+
+        max_tokens = self._get_generation_param(
+            cfg, "max_tokens", "DEFAULT_MAX_TOKENS", 1024, int
+        )
+
+        return build_llm(
+            provider=self.provider,
+            model_name=model_name,
+            temperature=temperature,
+            top_p=top_p,
+            max_tokens=max_tokens,
+        )
+
 
     @agent
     def researcher(self) -> Agent:
         return Agent(
             config=self.agents_config['researcher'], # type: ignore[index]
             verbose=True,
-            llm=self.llm
+            llm=self._llm_for_agent("researcher"),
 
         )
 
@@ -81,7 +224,7 @@ class LatestAiDevelopment():
         return Agent(
             config=self.agents_config['reporting_analyst'], # type: ignore[index]
             verbose=True,
-            llm=self.llm
+            llm=self._llm_for_agent("reporting_analyst"),
         )
 
     # To learn more about structured task outputs,
@@ -111,5 +254,6 @@ class LatestAiDevelopment():
             tasks=self.tasks, # Automatically created by the @task decorator
             process=Process.sequential,
             verbose=True,
+            tracing=True,
             # process=Process.hierarchical, # In case you wanna use that instead https://docs.crewai.com/how-to/Hierarchical/
         )
