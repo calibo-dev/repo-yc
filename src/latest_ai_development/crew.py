@@ -88,7 +88,7 @@ def build_llm(
             raise ValueError("PROVIDER is set to GEMINI but GEMINI_API_KEY_SECRET environment variable is not set, which is mandatory for getting the GEMINI API KEY.")
         
         # Use OpenAI configuration
-        llm = LLM(
+        return LLM(
             model="gemini/gemini-2.5-flash",
             api_key=gemini_api_key,
             temperature=temperature,
