@@ -25,6 +25,7 @@ def build_llm(
 
     IMPORTANT FOR AI / FUTURE EDITS:
     - PROVIDER is a COMMON env var for the whole app (OPENAI / AZURE / OLLAMA).
+    - CLOUD_PROVIDER controls where secrets are loaded from (AWS / AZURE).
     - model_name is allowed to differ PER AGENT (read from env per agent).
     - temperature/top_p/max_tokens are HARD-CODED PER AGENT in this file
       (do NOT read these from env, per requirement).
@@ -34,6 +35,7 @@ def build_llm(
     provider = (provider or "OLLAMA").upper()
 
     # If PROVIDER=OPENAI, use OpenAI models (requires API key secret).
+    # The secret is resolved through SecretsManager based on CLOUD_PROVIDER.
     if provider == "OPENAI":
         # Prefer a generic secret env var name. Fallback to OPENAI_API_KEY_SECRET for backward compatibility.
         api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("OPENAI_API_KEY_SECRET"))
@@ -54,6 +56,7 @@ def build_llm(
         )
 
     # If PROVIDER=AZURE, use Azure OpenAI endpoint (requires API key secret + URL + version).
+    # The secret can come from AWS Secrets Manager or Azure Key Vault based on CLOUD_PROVIDER.
     if provider == "AZURE":
         # Secret name is taken from env.
         api_key_secret = os.getenv("API_KEY_SECRET", "azure-openai-api-key-secret")
@@ -80,6 +83,7 @@ def build_llm(
             max_tokens=max_tokens,
         )
     # If PROVIDER=GEMINI, use Gemini endpoint (requires API key secret).
+    # The secret is resolved through SecretsManager based on CLOUD_PROVIDER.
     if provider == "GEMINIAI":
         gemini_api_key_secret = os.getenv("GEMINI_API_KEY_SECRET")
         gemini_api_key = secrets_manager.get_secret(gemini_api_key_secret)
