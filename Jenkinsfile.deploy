@@ -59,7 +59,7 @@ def dockerVaultArgumentsFile(secretValues){
     return data
 }
 
-def pushToCollector() {
+def pushToCollector(DEPLOYMENT_TAG) {
     print("Inside pushToCollector...........")
     def job_name = env.JOB_NAME
     def job_base_name = env.JOB_BASE_NAME
@@ -86,7 +86,8 @@ def pushToCollector() {
               "devopsConfigId": "$CONFIG_ID",
               "agentApiKey": "$AGENT_API_KEY",
               "buildNumber": "$BUILD_NUMBER",
-              "pipelineId": "$PIPELINE_ID"
+              "pipelineId": "$PIPELINE_ID",
+              "deployedImageTag": "$DEPLOYMENT_TAG"
             }
         EOF
         '''.stripIndent())
@@ -582,7 +583,7 @@ pipeline {
                 always {
                     script {
                         withCredentials([string(credentialsId: env.AGENTAPIKEY, variable: 'AGENT_API_KEY')]) {
-                            pushToCollector()
+                            pushToCollector("$BUILD_TAG")
                         }
                     }
                     sh 'chown -R "$(id -u):$(id -g)" "$WORKSPACE"'
