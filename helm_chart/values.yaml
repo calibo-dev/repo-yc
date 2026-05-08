@@ -158,6 +158,12 @@ autoscaling:
 #    value: "Test2"
 #  - name: TEST2
 #    value: 'Test2'
+#  - name: TRACING_BACKEND
+#    value: LANGSMITH
+#  - name: LANGSMITH_ENDPOINT
+#    value: https://api.smith.langchain.com
+#  - name: LANGSMITH_PROJECT
+#    value: uu
 
 
 #extraEnvFrom:
