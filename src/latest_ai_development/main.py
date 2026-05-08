@@ -41,41 +41,48 @@ def initialize_langsmith_tracing() -> None:
     if get_tracing_backend() != "LANGSMITH":
         return
 
-    # Disable CrewAI's anonymous telemetry when LangSmith is the selected backend.
-    os.environ["CREWAI_DISABLE_TELEMETRY"] = "true"
+    try:
+        # Disable CrewAI's anonymous telemetry when LangSmith is the selected backend.
+        os.environ["CREWAI_DISABLE_TELEMETRY"] = "true"
 
-    api_key = _resolve_langsmith_api_key()
-    if not api_key:
-        raise ValueError(
-            "TRACING_BACKEND is LANGSMITH but LANGSMITH_API_KEY or "
-            "LANGSMITH_API_KEY_SECRET is not configured."
+        api_key = _resolve_langsmith_api_key()
+        if not api_key:
+            raise ValueError(
+                "TRACING_BACKEND is LANGSMITH but LANGSMITH_API_KEY or "
+                "LANGSMITH_API_KEY_SECRET is not configured."
+            )
+
+        os.environ["LANGSMITH_API_KEY"] = api_key
+
+        from langsmith.integrations.otel import OtelSpanProcessor
+        from opentelemetry import trace
+        from opentelemetry.sdk.trace import TracerProvider
+        from opentelemetry.trace import ProxyTracerProvider
+        from openinference.instrumentation.openai import OpenAIInstrumentor
+
+        tracer_provider = trace.get_tracer_provider()
+        if isinstance(tracer_provider, ProxyTracerProvider):
+            tracer_provider = TracerProvider()
+            trace.set_tracer_provider(tracer_provider)
+
+        tracer_provider.add_span_processor(
+            OtelSpanProcessor(api_key=api_key, project=os.getenv("LANGSMITH_PROJECT"))
         )
 
-    os.environ["LANGSMITH_API_KEY"] = api_key
+        openai_instrumentor = OpenAIInstrumentor()
+        if not openai_instrumentor.is_instrumented_by_opentelemetry:
+            openai_instrumentor.instrument()
 
-    from langsmith.integrations.otel import OtelSpanProcessor
-    from opentelemetry import trace
-    from opentelemetry.sdk.trace import TracerProvider
-    from opentelemetry.trace import ProxyTracerProvider
-    from openinference.instrumentation.openai import OpenAIInstrumentor
-
-    tracer_provider = trace.get_tracer_provider()
-    if isinstance(tracer_provider, ProxyTracerProvider):
-        tracer_provider = TracerProvider()
-        trace.set_tracer_provider(tracer_provider)
-
-    tracer_provider.add_span_processor(
-        OtelSpanProcessor(api_key=api_key, project=os.getenv("LANGSMITH_PROJECT"))
-    )
-
-    openai_instrumentor = OpenAIInstrumentor()
-    if not openai_instrumentor.is_instrumented_by_opentelemetry:
-        openai_instrumentor.instrument()
-
-    logger.info(
-        "LangSmith tracing enabled | project=%s",
-        os.getenv("LANGSMITH_PROJECT") or "not set",
-    )
+        logger.info(
+            "LangSmith tracing enabled | project=%s",
+            os.getenv("LANGSMITH_PROJECT") or "not set",
+        )
+    except Exception as e:
+        os.environ["TRACING_BACKEND"] = "CREWAI"
+        logger.warning(
+            "LangSmith tracing initialization failed; falling back to CrewAI tracing | error=%s",
+            e,
+        )
 
 
 def _normalize_context(raw_context: str | None) -> str:
