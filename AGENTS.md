@@ -141,9 +141,6 @@ run_with_trigger '<json_payload>'
 - `API_KEY_SECRET`: Preferred secret name used to retrieve the provider API key
 - `OPENAI_API_KEY_SECRET`: Backward-compatible fallback secret name for OpenAI when `API_KEY_SECRET` is not set
 - `OLLAMA_BASE_URL`: Base URL for Ollama API (used when PROVIDER=OLLAMA)
-- `DEFAULT_TEMPERATURE`: Optional fallback generation temperature when an agent config omits it
-- `DEFAULT_TOP_P`: Optional fallback generation top-p when an agent config omits it
-- `DEFAULT_MAX_TOKENS`: Optional fallback generation max tokens when an agent config omits it
 - `TRACING_BACKEND`: Tracing backend selector (`LANGSMITH`, `CREWAI`, or `NONE`). When unset or blank, the app falls back to `CREWAI`.
 - `LANGSMITH_ENDPOINT`: LangSmith API endpoint (for example `https://api.smith.langchain.com`)
 - `LANGSMITH_PROJECT`: LangSmith project name for trace grouping
