@@ -163,11 +163,6 @@ run_with_trigger '<json_payload>'
 - When LangSmith tracing is active, `main.py` disables CrewAI anonymous telemetry for that process to avoid overlapping telemetry initialization.
 - Use `LANGSMITH_API_KEY_SECRET` when the LangSmith API key is stored in AWS Secrets Manager or Azure Key Vault.
 - Use `LANGSMITH_API_KEY` only when supplying the LangSmith API key value directly as an environment variable.
-- Crew executions triggered through `/ask` and the CLI-style entrypoints run inside a top-level OpenTelemetry span.
-- At the end of a LangSmith-traced run, the app prints:
-  - the LangSmith project name
-  - the generated trace ID
-  - a `LangSmith Status` terminal panel as run-time proof that tracing was active
 
 ### CrewAI Tracing
 - When `TRACING_BACKEND=CREWAI`, the app enables CrewAI native tracing through the `Crew(...)` configuration in `src/latest_ai_development/crew.py`.
