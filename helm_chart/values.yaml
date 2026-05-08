@@ -80,7 +80,7 @@ mountServiceAccountToken: false
 securityContext:
   runAsUser: 1001
   runAsNonRoot: true
-  readOnlyRootFilesystem: true
+  readOnlyRootFilesystem: false
   allowPrivilegeEscalation: false
   privileged: false
   seccompProfile:
