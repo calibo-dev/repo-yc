@@ -13,12 +13,6 @@ from latest_ai_development.secrets_manager import SecretsManager
 
 secrets_manager = SecretsManager()
 
-
-def get_tracing_backend() -> str:
-    """Return the normalized tracing backend name."""
-    value = os.getenv("TRACING_BACKEND", "CREWAI")
-    return value.strip().upper() or "CREWAI"
-
 def build_llm(
     provider: str,
     model_name: str,
@@ -264,6 +258,6 @@ class LatestAiDevelopment():
             tasks=self.tasks, # Automatically created by the @task decorator
             process=Process.sequential,
             verbose=True,
-            tracing=get_tracing_backend() == "CREWAI",
+            tracing=True,
             # process=Process.hierarchical, # In case you wanna use that instead https://docs.crewai.com/how-to/Hierarchical/
         )

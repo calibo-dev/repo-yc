@@ -106,8 +106,8 @@ Conventions used (based on the available code):
 ## 5. Key Files Explained
 
 - **`src/latest_ai_development/main.py`**
-  - What it does: Defines the FastAPI app, health endpoint, `/ask` endpoint, CLI-like functions (`run`, `train`, `replay`, `test`, `run_with_trigger`), and LangSmith/OpenTelemetry tracing bootstrap.
-  - If modified incorrectly: API routes can break, tracing can fail to initialize, server startup can fail, or the Crew execution entrypoints can stop working.
+  - What it does: Defines the FastAPI app, health endpoint, `/ask` endpoint, and several CLI-like functions (`run`, `train`, `replay`, `test`, `run_with_trigger`).
+  - If modified incorrectly: API routes can break, server startup can fail, or the Crew execution entrypoints can stop working.
 
 - **`src/latest_ai_development/crew.py`**
   - What it does: Declares the CrewAI `CrewBase` class, wires agents/tasks from YAML, and sets up the LLM configuration used by agents.
@@ -153,9 +153,6 @@ Based on the available code, a typical local setup looks like:
 uv sync
 ```
 
-**Sample environment file**
-- Copy `.env.example` and adjust the values for your provider, secret backend, and tracing backend.
-
 **Start Server**
 ```bash
 PYTHONPATH=src uv run python -m latest_ai_development.main
@@ -168,26 +165,6 @@ PYTHONPATH=src uv run python -m latest_ai_development.main
 - `OPENAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
 - When using AWS, configure `AWS_REGION` and standard AWS credentials for `boto3`.
 - When using Azure, configure `AZURE_KEY_VAULT_URL` and an Azure identity supported by `DefaultAzureCredential`.
-
-**LangSmith Observability**
-- Tracing is selected with `TRACING_BACKEND`.
-- Supported values are `LANGSMITH`, `CREWAI`, and `NONE`.
-- When `TRACING_BACKEND` is unset or blank, the app falls back to `CREWAI`.
-- Set `TRACING_BACKEND=LANGSMITH` to enable LangSmith tracing.
-- Set `TRACING_BACKEND=CREWAI` to enable CrewAI native tracing.
-- Set `TRACING_BACKEND=NONE` to disable both tracing backends.
-- Set `LANGSMITH_ENDPOINT=https://api.smith.langchain.com` for the hosted LangSmith service.
-- Prefer `LANGSMITH_API_KEY_SECRET` when the LangSmith key is stored in AWS Secrets Manager or Azure Key Vault.
-- `LANGSMITH_API_KEY` is supported when you want to provide the LangSmith key value directly as an environment variable.
-- Set `LANGSMITH_PROJECT` to route traces to the target LangSmith project.
-- The tracing bootstrap lives in `src/latest_ai_development/main.py` and configures LangSmith plus OpenAI OpenTelemetry instrumentation when `TRACING_BACKEND=LANGSMITH`.
-- When LangSmith mode is active, the app disables CrewAI anonymous telemetry for that process to avoid conflicting telemetry initialization.
-- Each `/ask` request and CLI-style crew entrypoint runs inside a top-level OpenTelemetry span.
-- At the end of a LangSmith-traced run, the terminal prints:
-  - `LangSmith tracing completed for project: <project>`
-  - `LangSmith trace ID: <trace-id>`
-  - a `LangSmith Status` panel with the same trace ID for verification
-
 
 ## 7. Development Guidelines
 
