@@ -72,7 +72,8 @@ def pushToCollector(DEPLOYMENT_TAG) {
         "DOMAIN=${metadataVars.lazsaDomainUri}",
         "AGENT_ID=${metadataVars.agentId}",
         "CONFIG_ID=${metadataVars.devopsSettingId}",
-        "PIPELINE_ID=${metadataVars.pipelineId}"
+        "PIPELINE_ID=${metadataVars.pipelineId}",
+        "DEPLOYMENT_TAG=$DEPLOYMENT_TAG"
     ]) {
         sh(script: '''
             curl --show-error --silent -i --request POST "$DOMAIN/collector/orchestrator/devops/details" \
