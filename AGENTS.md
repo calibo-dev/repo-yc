@@ -8,7 +8,7 @@ This project implements a multi-agent system using CrewAI framework to research 
 
 The agent system is built on CrewAI 1.8.1 and uses:
 - **LLM Provider Selection**: Controlled by `PROVIDER` environment variable
-  - `PROVIDER=OPENAI`: Uses OpenAI GPT-4.1-mini (requires `OPENAI_API_KEY`)
+  - `PROVIDER=OPENAI`: Uses OpenAI GPT-4.1-mini (requires API key secret retrieval)
   - `PROVIDER=OLLAMA` (default): Uses Ollama with llama3.2 model
 - **Process Type**: Sequential
 - **Framework**: CrewAI with FastAPI integration
@@ -131,10 +131,13 @@ run_with_trigger '<json_payload>'
 ## Environment Variables
 
 - `PROVIDER`: LLM provider selection (OPENAI or OLLAMA, default: OLLAMA)
-- `OPENAI_API_KEY`: API key for OpenAI GPT-4.1-mini (required when PROVIDER=OPENAI)
+- `CLOUD_PROVIDER`: Secret backend selection (`AWS` or `AZURE`)
+- `API_KEY_SECRET`: Preferred secret name used to retrieve the provider API key
+- `OPENAI_API_KEY_SECRET`: Backward-compatible fallback secret name for OpenAI when `API_KEY_SECRET` is not set
 - `OLLAMA_BASE_URL`: Base URL for Ollama API (used when PROVIDER=OLLAMA)
 - `PORT`: Server port (default: 8080)
 - `AWS_REGION`: AWS region for Secrets Manager (default: us-east-1)
+- `AZURE_KEY_VAULT_URL`: Azure Key Vault URL (required when `CLOUD_PROVIDER=AZURE`)
 
 ## Integration Features
 
@@ -143,11 +146,12 @@ run_with_trigger '<json_payload>'
 - Research endpoint: `POST /ask`
 - Root path: `/testing`
 
-### AWS Secrets Manager
+### Secret Management
 The system includes a `SecretsManager` class for secure credential management:
-- Retrieves secrets from AWS Secrets Manager
+- Retrieves secrets from AWS Secrets Manager or Azure Key Vault
+- Selects the backend using the `CLOUD_PROVIDER` environment variable
 - Supports both full secret retrieval and specific key extraction
-- Configurable AWS region
+- Uses `AWS_REGION` for AWS and `AZURE_KEY_VAULT_URL` for Azure
 
 ### Custom Tools
 The framework supports custom tool development through the `BaseTool` class. Example template available at `src/latest_ai_development/tools/custom_tool.py`.
@@ -175,6 +179,8 @@ Key dependencies:
 - `uvicorn>=0.40.0` - ASGI server
 - `litellm>=1.75.3` - LLM integration
 - `boto3>=1.42.47` - AWS integration
+- `azure-identity>=1.25.1` - Azure authentication
+- `azure-keyvault-secrets>=4.10.0` - Azure Key Vault integration
 - `apscheduler>=3.11.2` - Task scheduling
 
 ## Extending the System

@@ -20,7 +20,7 @@ Primary stack:
 - **Python** application using a **src/**-layout package (`latest_ai_development`)
 - **CrewAI** for agent/task orchestration (YAML-driven agent/task configs)
 - **FastAPI + Uvicorn** for HTTP endpoints (`/health`, `/ask`)
-- Optional integrations visible in code: **AWS Secrets Manager (boto3)** and an LLM endpoint configured via environment variables.
+- Optional integrations visible in code: **AWS Secrets Manager (boto3)**, **Azure Key Vault**, and an LLM endpoint configured via environment variables.
 
 ### Template Origin
 
@@ -43,6 +43,8 @@ crewai create crew latest-ai-development
 | Uvicorn | `>=0.40.0` |
 | APScheduler | `>=3.11.2` |
 | boto3 | `>=1.42.47` |
+| azure-identity | `>=1.25.1` |
+| azure-keyvault-secrets | `>=4.10.0` |
 | LiteLLM | `>=1.75.3` |
 | fastapi-sso | `>=0.17.0` |
 | email-validator | `>=2.3.0` |
@@ -70,7 +72,7 @@ crewai create crew latest-ai-development
 │       ├── __init__.py                # Package marker for latest_ai_development
 │       ├── crew.py                    # CrewAI orchestration (agents/tasks/LLM setup, sequential process)
 │       ├── main.py                    # FastAPI app + CLI-style entry functions (run/train/replay/test)
-│       └── secrets_manager.py         # AWS Secrets Manager helper (boto3)
+│       └── secrets_manager.py         # AWS Secrets Manager / Azure Key Vault helper
 ├── knowledge/
 │   └── user_preference.txt            # Example “knowledge” seed content used by the project
 ├── helm_chart/                        # Kubernetes deployment templates (Helm)
@@ -116,7 +118,7 @@ Conventions used (based on the available code):
   - If modified incorrectly: Missing keys or mismatched names can cause runtime errors when building agents/tasks.
 
 - **`src/latest_ai_development/secrets_manager.py`**
-  - What it does: Provides a thin wrapper around AWS Secrets Manager retrieval.
+  - What it does: Provides a thin wrapper around AWS Secrets Manager and Azure Key Vault retrieval.
   - If modified incorrectly: Secret fetching can fail at runtime, causing downstream auth/config failures.
 
 - **`src/latest_ai_development/tools/custom_tool.py`**
@@ -155,6 +157,14 @@ uv sync
 ```bash
 PYTHONPATH=src uv run python -m latest_ai_development.main
 ```
+
+**Secrets Configuration**
+- Set `CLOUD_PROVIDER=AWS` to retrieve secrets from AWS Secrets Manager.
+- Set `CLOUD_PROVIDER=AZURE` to retrieve secrets from Azure Key Vault.
+- For the OpenAI provider, set `API_KEY_SECRET` to the secret name that stores the API key.
+- `OPENAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
+- When using AWS, configure `AWS_REGION` and standard AWS credentials for `boto3`.
+- When using Azure, configure `AZURE_KEY_VAULT_URL` and an Azure identity supported by `DefaultAzureCredential`.
 
 ## 7. Development Guidelines
 
