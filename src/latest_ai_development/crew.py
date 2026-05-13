@@ -6,18 +6,13 @@ from crewai.agents.agent_builder.base_agent import BaseAgent
 from typing import List, Dict, Any
 from crewai import LLM
 from latest_ai_development.secrets_manager import SecretsManager
+from latest_ai_development.tracking import get_tracing_backend
 
 # If you want to run a snippet of code before or after the crew starts,
 # you can use the @before_kickoff and @after_kickoff decorators
 # https://docs.crewai.com/concepts/crews#example-crew-class-with-decorators
 
 secrets_manager = SecretsManager()
-
-
-def get_tracing_backend() -> str:
-    """Return the normalized tracing backend name."""
-    value = os.getenv("TRACING_BACKEND", "CREWAI")
-    return value.strip().upper() or "CREWAI"
 
 def build_llm(
     provider: str,
