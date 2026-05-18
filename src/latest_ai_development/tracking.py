@@ -1,5 +1,8 @@
 import logging
 import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 from latest_ai_development.secrets_manager import SecretsManager
 
@@ -9,6 +12,7 @@ logger = logging.getLogger("uvicorn.error")
 def get_tracing_backend() -> str:
     """Return the normalized tracing backend name."""
     value = os.getenv("TRACING_BACKEND", "CREWAI")
+    logger.info(f"Tracing backend: {value}")
     return value.strip().upper() or "CREWAI"
 
 
@@ -27,7 +31,7 @@ def _resolve_langsmith_api_key() -> str | None:
 def initialize_langsmith_tracing() -> None:
     if get_tracing_backend() != "LANGSMITH":
         return
-
+    logger.info(f"langsmith tracing initialized")
     try:
         # Disable CrewAI's anonymous telemetry when LangSmith is the selected backend.
         os.environ["CREWAI_DISABLE_TELEMETRY"] = "true"

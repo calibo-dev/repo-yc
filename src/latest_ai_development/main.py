@@ -8,6 +8,9 @@ from datetime import datetime
 from fastapi import FastAPI
 from pydantic import BaseModel
 import uvicorn
+from dotenv import load_dotenv
+
+load_dotenv()
 
 from latest_ai_development.tracking import initialize_langsmith_tracing
 

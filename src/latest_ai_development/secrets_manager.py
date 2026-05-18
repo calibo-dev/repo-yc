@@ -10,7 +10,6 @@ from azure.core.exceptions import (
     HttpResponseError,
 )
 
-
 class AWSSecretsManager:
     def __init__(self):
         """
