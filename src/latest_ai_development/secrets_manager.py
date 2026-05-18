@@ -9,6 +9,9 @@ from azure.core.exceptions import (
     ClientAuthenticationError,
     HttpResponseError,
 )
+from dotenv import load_dotenv
+
+load_dotenv()
 
 
 class AWSSecretsManager:
