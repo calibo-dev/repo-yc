@@ -9,9 +9,10 @@ research_task:
 
 reporting_task:
   description: >
-    Review the context you got and expand each topic into a full section for a report.
-    Make sure the report is detailed and contains any and all relevant information.
+    Review the research context and write a concise report with short sections.
+    Focus on the 5 most important points only.
+    Keep the response compact, clear, and within a few paragraphs.
   expected_output: >
-    A fully fledged report with the main topics, each with a full section of information.
+    A concise markdown report covering the 5 most important findings with short sections.
     Formatted as markdown without '```'
   agent: reporting_analyst

@@ -51,6 +51,13 @@ def build_llm(
                 "PROVIDER is set to OPENAI but API_KEY_SECRET/OPENAI_API_KEY_SECRET is not set or secret not found."
             )
 
+        if model_name and model_name.startswith("gpt-5"):
+            return LLM(
+                model=model_name,
+                api_key=api_key,
+                max_completion_tokens=max_tokens,
+            )
+
         return LLM(
             model=model_name,
             api_key=api_key,
@@ -153,16 +160,16 @@ class LatestAiDevelopment():
     # -------------------------------------------------------------------------
     AGENT_LLM_SETTINGS: Dict[str, Dict[str, Any]] = {
         "researcher": {
-            "model": "gpt-4.1-mini",
+            "model": "gpt-5.5",
             "temperature": 0.1,
             "top_p": 0.3,
-            "max_tokens": 1024,
+            "max_tokens": 4000,
         },
         "reporting_analyst": {
-            "model": "gpt-4.1-mini",
+            "model": "gpt-5.5",
             "temperature": 0.2,
             "top_p": 0.8,
-            "max_tokens": 1500,
+            "max_tokens": 4000,
         }
     }
 
