@@ -13,7 +13,6 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-
 class AWSSecretsManager:
     def __init__(self):
         """

@@ -6,6 +6,10 @@ from crewai.agents.agent_builder.base_agent import BaseAgent
 from typing import List, Dict, Any
 from crewai import LLM
 from latest_ai_development.secrets_manager import SecretsManager
+from latest_ai_development.tracking import get_tracing_backend
+from dotenv import load_dotenv
+
+load_dotenv()
 
 # If you want to run a snippet of code before or after the crew starts,
 # you can use the @before_kickoff and @after_kickoff decorators

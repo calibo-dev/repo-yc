@@ -135,6 +135,11 @@ run_with_trigger '<json_payload>'
 - `API_KEY_SECRET`: Preferred secret name used to retrieve the provider API key
 - `OPENAI_API_KEY_SECRET`: Backward-compatible fallback secret name for OpenAI when `API_KEY_SECRET` is not set
 - `OLLAMA_BASE_URL`: Base URL for Ollama API (used when PROVIDER=OLLAMA)
+- `TRACING_BACKEND`: Tracing backend selector (`LANGSMITH`, `CREWAI`, or `NONE`). When unset or blank, the app falls back to `CREWAI`.
+- `LANGSMITH_ENDPOINT`: LangSmith API endpoint (for example `https://api.smith.langchain.com`)
+- `LANGSMITH_PROJECT`: LangSmith project name for trace grouping
+- `LANGSMITH_API_KEY`: Direct LangSmith API key value
+- `LANGSMITH_API_KEY_SECRET`: Preferred secret name used to resolve the LangSmith API key through the configured secret manager
 - `PORT`: Server port (default: 8080)
 - `AWS_REGION`: AWS region for Secrets Manager (default: us-east-1)
 - `AZURE_KEY_VAULT_URL`: Azure Key Vault URL (required when `CLOUD_PROVIDER=AZURE`)
@@ -145,6 +150,19 @@ run_with_trigger '<json_payload>'
 - Health check endpoint: `GET /health`
 - Research endpoint: `POST /ask`
 - Root path: `/testing`
+
+### LangSmith Tracing
+- Tracing initialization happens in `src/latest_ai_development/main.py` during application startup.
+- When `TRACING_BACKEND=LANGSMITH`, the app configures LangSmith and instruments OpenAI through OpenTelemetry.
+- When LangSmith tracing is active, `main.py` disables CrewAI anonymous telemetry for that process to avoid overlapping telemetry initialization.
+- Use `LANGSMITH_API_KEY_SECRET` when the LangSmith API key is stored in AWS Secrets Manager or Azure Key Vault.
+- Use `LANGSMITH_API_KEY` only when supplying the LangSmith API key value directly as an environment variable.
+
+### CrewAI Tracing
+- When `TRACING_BACKEND=CREWAI`, the app enables CrewAI native tracing through the `Crew(...)` configuration in `src/latest_ai_development/crew.py`.
+- When `TRACING_BACKEND` is unset or blank, the app defaults to CrewAI native tracing.
+- When `TRACING_BACKEND=LANGSMITH`, CrewAI native tracing stays disabled to avoid overlapping tracing systems.
+- CrewAI's own terminal tracing banner still reflects CrewAI native tracing only. It does not report LangSmith status.
 
 ### Secret Management
 The system includes a `SecretsManager` class for secure credential management:

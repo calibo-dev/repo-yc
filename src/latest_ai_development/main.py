@@ -6,9 +6,11 @@ import warnings
 from fastapi import FastAPI
 from pydantic import BaseModel
 import uvicorn
-from datetime import datetime
+from dotenv import load_dotenv
 
-from latest_ai_development.crew import LatestAiDevelopment
+load_dotenv()
+
+from latest_ai_development.tracking import initialize_langsmith_tracing
 
 warnings.filterwarnings("ignore", category=SyntaxWarning, module="pysbd")
 
