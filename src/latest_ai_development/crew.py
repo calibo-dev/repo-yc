@@ -165,13 +165,13 @@ class LatestAiDevelopment():
             "model": "gpt-5.5",
             "temperature": 0.1,
             "top_p": 0.3,
-            "max_tokens": 1024,
+            "max_tokens": 4000,
         },
         "reporting_analyst": {
             "model": "gpt-5.5",
             "temperature": 0.2,
             "top_p": 0.8,
-            "max_tokens": 2048,
+            "max_tokens": 4000,
         }
     }
 
