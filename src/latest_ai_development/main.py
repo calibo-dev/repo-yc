@@ -1,10 +1,8 @@
 #!/usr/bin/env python
-import logging
 import os
+
 import sys
 import warnings
-from contextlib import asynccontextmanager
-from datetime import datetime
 from fastapi import FastAPI
 from pydantic import BaseModel
 import uvicorn
@@ -15,7 +13,6 @@ load_dotenv()
 from latest_ai_development.tracking import initialize_langsmith_tracing
 
 warnings.filterwarnings("ignore", category=SyntaxWarning, module="pysbd")
-logger = logging.getLogger("uvicorn.error")
 
 # This main file is intended to be a way for you to run your
 # crew locally, so refrain from adding unnecessary logic into this file.
@@ -38,16 +35,9 @@ def _normalize_context(raw_context: str | None) -> str:
 
 CONTEXT_PATH = _normalize_context(os.getenv("CONTEXT"))
 
-
-@asynccontextmanager
-async def lifespan(_: FastAPI):
-    initialize_langsmith_tracing()
-    yield
-
-
 # `root_path` helps when the app is mounted behind a reverse proxy.
 # The extra prefixed routes below keep direct uvicorn access working too.
-app = FastAPI(root_path=CONTEXT_PATH, lifespan=lifespan)
+app = FastAPI(root_path=CONTEXT_PATH)
 
 
 @app.get("/health")
@@ -72,8 +62,6 @@ def run():
         'topic': 'Clawdbot',
         'current_year': str(datetime.now().year)
     }
-    initialize_langsmith_tracing()
-    from latest_ai_development.crew import LatestAiDevelopment
 
     try:
         LatestAiDevelopment().crew().kickoff(inputs=inputs)
@@ -89,9 +77,6 @@ def train():
         "topic": "Clawdbot",
         'current_year': str(datetime.now().year)
     }
-    initialize_langsmith_tracing()
-    from latest_ai_development.crew import LatestAiDevelopment
-
     try:
         LatestAiDevelopment().crew().train(n_iterations=int(sys.argv[1]), filename=sys.argv[2], inputs=inputs)
 
@@ -102,9 +87,6 @@ def replay():
     """
     Replay the crew execution from a specific task.
     """
-    initialize_langsmith_tracing()
-    from latest_ai_development.crew import LatestAiDevelopment
-
     try:
         LatestAiDevelopment().crew().replay(task_id=sys.argv[1])
 
@@ -119,8 +101,6 @@ def test():
         "topic": "AI LLMs",
         "current_year": str(datetime.now().year)
     }
-    initialize_langsmith_tracing()
-    from latest_ai_development.crew import LatestAiDevelopment
 
     try:
         LatestAiDevelopment().crew().test(n_iterations=int(sys.argv[1]), eval_llm=sys.argv[2], inputs=inputs)
@@ -147,8 +127,6 @@ def run_with_trigger():
         "topic": "",
         "current_year": ""
     }
-    initialize_langsmith_tracing()
-    from latest_ai_development.crew import LatestAiDevelopment
 
     try:
         result = LatestAiDevelopment().crew().kickoff(inputs=inputs)
@@ -163,7 +141,6 @@ async def ask(request: TopicRequest):
         "topic": request.topic,
         "current_year": str(datetime.now().year)
     }
-    from latest_ai_development.crew import LatestAiDevelopment
 
     try:
         result = LatestAiDevelopment().crew().kickoff(inputs=inputs)

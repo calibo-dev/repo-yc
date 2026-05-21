@@ -8,13 +8,10 @@ This project implements a multi-agent system using CrewAI framework to research 
 
 The agent system is built on CrewAI 1.8.1 and uses:
 - **LLM Provider Selection**: Controlled by `PROVIDER` environment variable
-  - `PROVIDER=OPENAI`: Uses OpenAI-compatible models with API key lookup through the configured secret backend
-  - `PROVIDER=AZURE`: Uses Azure OpenAI with deployment name, endpoint, API version, and API key secret
-  - `PROVIDER=GEMINIAI`: Uses Gemini through LiteLLM-compatible settings and a Gemini API key secret
-  - `PROVIDER=OLLAMA` (default): Uses Ollama with a local or remote base URL
+  - `PROVIDER=OPENAI`: Uses OpenAI GPT-4.1-mini (requires API key secret retrieval)
+  - `PROVIDER=OLLAMA` (default): Uses Ollama with llama3.2 model
 - **Process Type**: Sequential
 - **Framework**: CrewAI with FastAPI integration
-- **Observability**: Optional tracing selected with `TRACING_BACKEND`
 - **Python Version**: 3.10 - 3.13
 
 ## Agents
@@ -133,10 +130,7 @@ run_with_trigger '<json_payload>'
 
 ## Environment Variables
 
-- `PROVIDER`: LLM provider selection (`OPENAI`, `AZURE`, `GEMINIAI`, or `OLLAMA`; default: `OLLAMA`)
-- `AZURE_OPENAI_URL`: Azure OpenAI endpoint base URL (used when `PROVIDER=AZURE`)
-- `AZURE_OPENAI_API_VERSION`: Azure OpenAI API version (used when `PROVIDER=AZURE`)
-- `GEMINI_API_KEY_SECRET`: Secret name used to resolve the Gemini API key (used when `PROVIDER=GEMINIAI`)
+- `PROVIDER`: LLM provider selection (OPENAI or OLLAMA, default: OLLAMA)
 - `CLOUD_PROVIDER`: Secret backend selection (`AWS` or `AZURE`)
 - `API_KEY_SECRET`: Preferred secret name used to retrieve the provider API key
 - `OPENAI_API_KEY_SECRET`: Backward-compatible fallback secret name for OpenAI when `API_KEY_SECRET` is not set
@@ -202,12 +196,9 @@ Key dependencies:
 - `fastapi>=0.128.0` - API server
 - `uvicorn>=0.40.0` - ASGI server
 - `litellm>=1.75.3` - LLM integration
-- `langsmith>=0.8.3` - LangSmith tracing
 - `boto3>=1.42.47` - AWS integration
 - `azure-identity>=1.25.1` - Azure authentication
 - `azure-keyvault-secrets>=4.10.0` - Azure Key Vault integration
-- `openinference-instrumentation-openai>=0.1.46` - OpenAI OpenTelemetry instrumentation
-- `opentelemetry-sdk>=1.34.1` - OpenTelemetry tracing SDK
 - `apscheduler>=3.11.2` - Task scheduling
 
 ## Extending the System
@@ -255,4 +246,3 @@ These files are managed by the DevOps team and any changes could break the CI/CD
 - All agents share the same LLM configuration
 - Knowledge sources can be added to enhance agent capabilities
 - The system supports training, testing, and replay functionality for iterative improvement
-- The local server entrypoint remains `python -m latest_ai_development.main`, which starts Uvicorn with `latest_ai_development.main:app`
