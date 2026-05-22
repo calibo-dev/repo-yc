@@ -269,6 +269,6 @@ class LatestAiDevelopment():
             tasks=self.tasks, # Automatically created by the @task decorator
             process=Process.sequential,
             verbose=True,
-            tracing=True,
+            tracing=get_tracing_backend() == "CREWAI",
             # process=Process.hierarchical, # In case you wanna use that instead https://docs.crewai.com/how-to/Hierarchical/
         )
