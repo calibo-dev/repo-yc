@@ -267,7 +267,7 @@ pipeline {
                         def agentObservabilityMetadata = parseJsonString(metaDataProperties,'agentObservability')
                         def agentObservabilityVars = parseJsonArray(agentObservabilityMetadata)
                         def provider = agentObservabilityVars.provider?.trim()?.toLowerCase()
-                        if (provider == 'langsmith') {
+                        if (provider == 'LANGSMITH') {
                             env.AGENT_OBSERVABILITY_PROVIDER = agentObservabilityVars.provider
                             env.AGENT_OBSERVABILITY_PROJECTNAME = agentObservabilityVars.projectName
                             env.AGENT_OBSERVABILITY_SERVERURL = agentObservabilityVars.serverURL
@@ -607,7 +607,7 @@ pipeline {
                                            sh '''
                                            ls -lart
                                            echo "context: $CONTEXT" >> Helm.yaml
-                                           if [ "$AGENT_OBSERVABILITY_PROVIDER" = "langsmith" ]; then
+                                           if [ "$AGENT_OBSERVABILITY_PROVIDER" = "LANGSMITH" ]; then
                                             echo "TRACING_BACKEND: $AGENT_OBSERVABILITY_PROVIDER" >> Helm.yaml
                                             echo "LANGSMITH_PROJECT: $AGENT_OBSERVABILITY_PROJECTNAME" >> Helm.yaml
                                             echo "LANGSMITH_ENDPOINT: $AGENT_OBSERVABILITY_SERVERURL" >> Helm.yaml
