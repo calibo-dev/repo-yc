@@ -274,19 +274,6 @@ pipeline {
                     env.BROWSERTYPE = metadataVars.browserType
 
                     def upstreamBuildNumber = null
-                    if(metadataVars.agentObservabilityMetadata){
-                        def agentObservabilityMetadata = parseJsonString(metaDataProperties,'agentObservabilityMetadata')
-                        def agentObservabilityVars = parseJsonArray(agentObservabilityMetadata)
-                        if (agentObservabilityVars.provider == 'LANGSMITH') {
-                            env.AGENT_OBSERVABILITY_PROVIDER = agentObservabilityVars.provider
-                            env.AGENT_OBSERVABILITY_PROJECTNAME = agentObservabilityVars.projectName
-                            env.AGENT_OBSERVABILITY_SERVERURL = agentObservabilityVars.serverURL
-                            }
-                        else {
-                            echo "Unsupported agentObservability provider: ${agentObservabilityVars.provider}"
-                            }
-                        }
-
                     for (cause in currentBuild.getBuildCauses()) {
                         if (cause._class == 'hudson.model.Cause$UpstreamCause') {
                             upstreamBuildNumber = cause.upstreamBuild
