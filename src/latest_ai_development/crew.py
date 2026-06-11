@@ -112,7 +112,6 @@ def build_llm(
             api_key=api_key,
             api_version=azure_api_version,
             temperature=temperature,
-            top_p=top_p,
             max_tokens=max_tokens,
         )
     # If PROVIDER=GEMINI, use Gemini endpoint (requires API key secret).
