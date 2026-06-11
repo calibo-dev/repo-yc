@@ -28,7 +28,7 @@ def build_llm(
     Factory function to build a CrewAI LLM instance.
 
     IMPORTANT FOR AI / FUTURE EDITS:
-    - PROVIDER is a COMMON env var for the whole app (OPENAI / AZURE / OLLAMA).
+    - PROVIDER is a COMMON env var for the whole app (OPENAI / ANTHROPIC / AZURE / OLLAMA).
     - CLOUD_PROVIDER controls where secrets are loaded from (AWS / AZURE).
     - model_name is allowed to differ PER AGENT (read from env per agent).
     - temperature/top_p/max_tokens are HARD-CODED PER AGENT in this file
@@ -59,13 +59,35 @@ def build_llm(
             )
 
         return LLM(
-            model=model_name,
+            model=model_name or "gpt-5.5",
             api_key=api_key,
             temperature=temperature,
             top_p=top_p,
             max_tokens=max_tokens,
         )
 
+    # If PROVIDER=ANTHROPIC, use Anthropic models (requires API key secret).
+    # The secret is resolved through SecretsManager based on CLOUD_PROVIDER.
+    if provider == "ANTHROPIC":
+        # Prefer a generic secret env var name. Fallback to ANTHROPIC_API_KEY_SECRET for backward compatibility.
+        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("ANTHROPIC_API_KEY_SECRET"))
+        api_key = secrets_manager.get_secret(api_key_secret) if api_key_secret else None
+
+        if not api_key:
+            raise ValueError(
+                "PROVIDER is set to ANTHROPIC but API_KEY_SECRET/ANTHROPIC_API_KEY_SECRET is not set or secret not found."
+            )
+        if temperature > 1.0:
+            raise ValueError("Temperature must be <= 1.0")
+        
+        return LLM(
+            model=model_name or "anthropic/claude-opus-4-8",
+            api_key=api_key,
+            temperature=temperature,
+            top_p=top_p,
+            max_tokens=max_tokens,
+        )
+         
     # If PROVIDER=AZURE, use Azure OpenAI endpoint (requires API key secret + URL + version).
     # The secret can come from AWS Secrets Manager or Azure Key Vault based on CLOUD_PROVIDER.
     if provider == "AZURE":
@@ -85,7 +107,7 @@ def build_llm(
 
         return LLM(
             provider="azure",
-            model=model_name,  # NOTE: This should be your Azure deployment name.
+            model=model_name or "gpt-4.1-mini",  # NOTE: This should be your Azure deployment name.
             base_url=azure_base_url,
             api_key=api_key,
             api_version=azure_api_version,
@@ -104,7 +126,7 @@ def build_llm(
         
         # Use OpenAI configuration
         return LLM(
-            model="gemini/gemini-2.5-flash",
+            model=model_name or "gemini/gemini-2.5-flash",
             api_key=gemini_api_key,
             temperature=temperature,
             top_p=top_p,
@@ -139,6 +161,7 @@ class LatestAiDevelopment():
     # LLM provider selection based on PROVIDER environment variable
     # Supported PROVIDER values in this file:
     # - PROVIDER=OPENAI  -> OpenAI API
+    # - PROVIDER=ANTHROPIC -> Anthropic API
     # - PROVIDER=AZURE   -> Azure OpenAI API
     # - PROVIDER=OLLAMA  -> Ollama (default)
     #
@@ -160,13 +183,13 @@ class LatestAiDevelopment():
     # -------------------------------------------------------------------------
     AGENT_LLM_SETTINGS: Dict[str, Dict[str, Any]] = {
         "researcher": {
-            "model": "gpt-5.5",
+            "model": "anthropic/claude-opus-4-8",
             "temperature": 0.1,
             "top_p": 0.3,
             "max_tokens": 4000,
         },
         "reporting_analyst": {
-            "model": "gpt-5.5",
+            "model": "anthropic/claude-opus-4-8",
             "temperature": 0.2,
             "top_p": 0.8,
             "max_tokens": 4000,
