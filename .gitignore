@@ -40,3 +40,4 @@ chroma_db/
 report.md
 reports/
 testreport.xml
+test_anthropic_integration.py

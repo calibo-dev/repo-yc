@@ -77,14 +77,11 @@ def build_llm(
             raise ValueError(
                 "PROVIDER is set to ANTHROPIC but API_KEY_SECRET/ANTHROPIC_API_KEY_SECRET is not set or secret not found."
             )
-        if temperature > 1.0:
-            raise ValueError("Temperature must be <= 1.0")
-        
+
+        os.environ["ANTHROPIC_API_KEY_SECRET"] = api_key
         return LLM(
             model=model_name or "anthropic/claude-opus-4-8",
             api_key=api_key,
-            temperature=temperature,
-            top_p=top_p,
             max_tokens=max_tokens,
         )
          
@@ -182,13 +179,13 @@ class LatestAiDevelopment():
     # -------------------------------------------------------------------------
     AGENT_LLM_SETTINGS: Dict[str, Dict[str, Any]] = {
         "researcher": {
-            "model": "anthropic/claude-opus-4-8",
+            "model": "anthropic/claude-sonnet-4-6",
             "temperature": 0.1,
             "top_p": 0.3,
             "max_tokens": 4000,
         },
         "reporting_analyst": {
-            "model": "anthropic/claude-opus-4-8",
+            "model": "anthropic/claude-sonnet-4-6",
             "temperature": 0.2,
             "top_p": 0.8,
             "max_tokens": 4000,
