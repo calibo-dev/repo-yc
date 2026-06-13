@@ -166,7 +166,7 @@ PYTHONPATH=src uv run python -m latest_ai_development.main
 - For the Anthropic provider, set `API_KEY_SECRET` to the secret name that stores the Anthropic API key.
 - `ANTHROPICAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
 - For the Azure OpenAI provider, set `API_KEY_SECRET` to the secret name that stores the Azure OpenAI API key.
-- `AZURE_OPENAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
+- `AZUREAI_OPENAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
 - For the Gemini provider, set `API_KEY_SECRET` to the secret name that stores the Gemini API key.
 - `GEMINIAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
 - For the Ollama provider, set `OLLAMA_BASE_URL` to the Ollama API base URL.

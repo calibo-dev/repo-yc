@@ -28,7 +28,7 @@ def build_llm(
     Factory function to build a CrewAI LLM instance.
 
     IMPORTANT FOR AI / FUTURE EDITS:
-    - PROVIDER is a COMMON env var for the whole app (OPENAI / ANTHROPICAI /  AZURE / GEMINIAI / OLLAMA).
+    - PROVIDER is a COMMON env var for the whole app (OPENAI / ANTHROPICAI /  AZUREAI / GEMINIAI / OLLAMA).
     - CLOUD_PROVIDER controls where secrets are loaded from (AWS / AZURE).
     - model_name is allowed to differ PER AGENT (read from env per agent).
     - temperature/top_p/max_tokens are HARD-CODED PER AGENT in this file
@@ -85,29 +85,29 @@ def build_llm(
             max_tokens=max_tokens,
         )
          
-    # If PROVIDER=AZURE, use Azure OpenAI endpoint (requires API key secret + URL + version).
+    # If PROVIDER=AZUREAI, use Azure OpenAI endpoint (requires API key secret + URL + version).
     # The secret can come from AWS Secrets Manager or Azure Key Vault based on CLOUD_PROVIDER.
-    if provider == "AZURE":
+    if provider == "AZUREAI":
         # Secret name is taken from env.
-        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("AZURE_OPENAI_API_KEY_SECRET"))
+        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("AZUREAI_OPENAI_API_KEY_SECRET"))
         api_key = secrets_manager.get_secret(api_key_secret) if api_key_secret else None
 
         if not api_key:
             raise ValueError(
-                "PROVIDER is set to AZURE but API_KEY_SECRET/AZURE_OPENAI_API_KEY_SECRET is not set or secret not found."
+                "PROVIDER is set to AZUREAI but API_KEY_SECRET/AZUREAI_OPENAI_API_KEY_SECRET is not set or secret not found."
             )
 
         # Azure OpenAI endpoint information.
         # Keep these configurable via env, they are environment-specific).
-        azure_base_url = os.getenv("AZURE_OPENAI_URL", "https://ap-azureopenai.openai.azure.com/")
-        azure_api_version = os.getenv("AZURE_OPENAI_API_VERSION", "2024-12-01-preview")
+        azureai_base_url = os.getenv("AZUREAI_OPENAI_URL", "https://ap-azureopenai.openai.azure.com/")
+        azureai_api_version = os.getenv("AZUREAI_OPENAI_API_VERSION", "2024-12-01-preview")
 
         return LLM(
-            provider="azure",
+            provider="azureai",
             model=model_name or "gpt-4.1-mini",  # NOTE: This should be your Azure deployment name.
-            base_url=azure_base_url,
+            base_url=azureai_base_url,
             api_key=api_key,
-            api_version=azure_api_version,
+            api_version=azureai_api_version,
             temperature=temperature,
             max_tokens=max_tokens,
         )
@@ -158,7 +158,8 @@ class LatestAiDevelopment():
     # Supported PROVIDER values in this file:
     # - PROVIDER=OPENAI  -> OpenAI API
     # - PROVIDER=ANTHROPIC -> Anthropic API
-    # - PROVIDER=AZURE   -> Azure OpenAI API
+    # - PROVIDER=AZUREAI   -> Azure OpenAI API
+    # - PROVIDER=GEMINIAI  -> Gemini API
     # - PROVIDER=OLLAMA  -> Ollama (default)
     #
     # IMPORTANT FOR AI / FUTURE EDITS:
