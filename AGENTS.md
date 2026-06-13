@@ -9,7 +9,7 @@ This project implements a multi-agent system using CrewAI framework to research 
 The agent system is built on CrewAI 1.8.1 and uses:
 - **LLM Provider Selection**: Controlled by `PROVIDER` environment variable
   - `PROVIDER=OPENAI`: Uses OpenAI GPT-4.1-mini (requires API key secret retrieval)
-  - `PROVIDER=ANTHROPICAI`: Uses Anthropic Claude models (requires API key secret retrieval)
+  - `PROVIDER=ANTHROPICAI`: Uses Anthropic models (requires API key secret retrieval)
   - `PROVIDER=AZURE`: Uses Azure OpenAI models (requires API key secret retrieval)
   - `PROVIDER=GEMINIAI`: Uses Gemini models (requires API key secret retrieval)
   - `PROVIDER=OLLAMA` (default): Uses Ollama with llama3.2 model
@@ -133,7 +133,7 @@ run_with_trigger '<json_payload>'
 
 ## Environment Variables
 
-- `PROVIDER`: LLM provider selection (OPENAI, ANTHROPIC, AZURE, GEMINIAI, or OLLAMA, default: OLLAMA)
+- `PROVIDER`: LLM provider selection (OPENAI, ANTHROPICAI, AZURE, GEMINIAI, or OLLAMA, default: OLLAMA)
 - `CLOUD_PROVIDER`: Secret backend selection (`AWS` or `AZURE`)
 - `API_KEY_SECRET`: Preferred secret name used to retrieve the provider API key
 - `OPENAI_API_KEY_SECRET`: Backward-compatible fallback secret name for OpenAI when `API_KEY_SECRET` is not set
