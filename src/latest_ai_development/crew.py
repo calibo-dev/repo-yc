@@ -28,7 +28,7 @@ def build_llm(
     Factory function to build a CrewAI LLM instance.
 
     IMPORTANT FOR AI / FUTURE EDITS:
-    - PROVIDER is a COMMON env var for the whole app (OPENAI / ANTHROPIC / AZURE / OLLAMA).
+    - PROVIDER is a COMMON env var for the whole app (OPENAI / ANTHROPICAI /  AZURE / GEMINIAI / OLLAMA).
     - CLOUD_PROVIDER controls where secrets are loaded from (AWS / AZURE).
     - model_name is allowed to differ PER AGENT (read from env per agent).
     - temperature/top_p/max_tokens are HARD-CODED PER AGENT in this file
