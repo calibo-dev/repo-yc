@@ -1668,7 +1668,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "anthropic", specifier = ">=0.72.0" },
+    { name = "anthropic", specifier = ">=0.109.1" },
     { name = "apscheduler", specifier = ">=3.11.2" },
     { name = "azure-identity", specifier = ">=1.25.1" },
     { name = "azure-keyvault-secrets", specifier = ">=4.10.0" },

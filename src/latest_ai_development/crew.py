@@ -66,19 +66,19 @@ def build_llm(
             max_tokens=max_tokens,
         )
 
-    # If PROVIDER=ANTHROPIC, use Anthropic models (requires API key secret).
+    # If PROVIDER=ANTHROPICAI, use Anthropic models (requires API key secret).
     # The secret is resolved through SecretsManager based on CLOUD_PROVIDER.
-    if provider == "ANTHROPIC":
-        # Prefer a generic secret env var name. Fallback to ANTHROPIC_API_KEY_SECRET for backward compatibility.
-        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("ANTHROPIC_API_KEY_SECRET"))
+    if provider == "ANTHROPICAI":
+        # Prefer a generic secret env var name. Fallback to ANTHROPICAI_API_KEY_SECRET for backward compatibility.
+        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("ANTHROPICAI_API_KEY_SECRET"))
         api_key = secrets_manager.get_secret(api_key_secret) if api_key_secret else None
 
         if not api_key:
             raise ValueError(
-                "PROVIDER is set to ANTHROPIC but API_KEY_SECRET/ANTHROPIC_API_KEY_SECRET is not set or secret not found."
+                "PROVIDER is set to ANTHROPICAI but API_KEY_SECRET/ANTHROPICAI_API_KEY_SECRET is not set or secret not found."
             )
 
-        os.environ["ANTHROPIC_API_KEY_SECRET"] = api_key    # For crewai compatibility.
+        os.environ["ANTHROPICAI_API_KEY_SECRET"] = api_key    # For crewai compatibility.
         return LLM(
             model=model_name or "anthropic/claude-sonnet-4-6",
             api_key=api_key,
@@ -89,12 +89,12 @@ def build_llm(
     # The secret can come from AWS Secrets Manager or Azure Key Vault based on CLOUD_PROVIDER.
     if provider == "AZURE":
         # Secret name is taken from env.
-        api_key_secret = os.getenv("API_KEY_SECRET", "azure-openai-api-key-secret")
-        api_key = secrets_manager.get_secret(api_key_secret)
+        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("AZURE_OPENAI_API_KEY_SECRET"))
+        api_key = secrets_manager.get_secret(api_key_secret) if api_key_secret else None
 
         if not api_key:
             raise ValueError(
-                "PROVIDER is set to AZURE but API_KEY_SECRET is not set or secret not found."
+                "PROVIDER is set to AZURE but API_KEY_SECRET/AZURE_OPENAI_API_KEY_SECRET is not set or secret not found."
             )
 
         # Azure OpenAI endpoint information.
@@ -114,16 +114,16 @@ def build_llm(
     # If PROVIDER=GEMINI, use Gemini endpoint (requires API key secret).
     # The secret is resolved through SecretsManager based on CLOUD_PROVIDER.
     if provider == "GEMINIAI":
-        gemini_api_key_secret = os.getenv("GEMINI_API_KEY_SECRET")
-        gemini_api_key = secrets_manager.get_secret(gemini_api_key_secret)
+        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("GEMINIAI_API_KEY_SECRET"))
+        api_key = secrets_manager.get_secret(api_key_secret) if api_key_secret else None
 
-        if not gemini_api_key:
-            raise ValueError("PROVIDER is set to GEMINI but GEMINI_API_KEY_SECRET environment variable is not set, which is mandatory for getting the GEMINI API KEY.")
+        if not api_key:
+            raise ValueError("PROVIDER is set to GEMINIAI but GEMINIAI_API_KEY_SECRET is not set or secret not found.")
         
         # Use OpenAI configuration
         return LLM(
             model=model_name or "gemini/gemini-2.5-flash",
-            api_key=gemini_api_key,
+            api_key=api_key,
             temperature=temperature,
             top_p=top_p,
             max_tokens=max_tokens,
@@ -179,13 +179,13 @@ class LatestAiDevelopment():
     # -------------------------------------------------------------------------
     AGENT_LLM_SETTINGS: Dict[str, Dict[str, Any]] = {
         "researcher": {
-            "model": "anthropic/claude-sonnet-4-6",
+            "model": "gpt-5.5",
             "temperature": 0.1,
             "top_p": 0.3,
             "max_tokens": 4000,
         },
         "reporting_analyst": {
-            "model": "anthropic/claude-sonnet-4-6",
+            "model": "gpt-5.5",
             "temperature": 0.2,
             "top_p": 0.8,
             "max_tokens": 4000,
