@@ -78,7 +78,7 @@ def build_llm(
                 "PROVIDER is set to ANTHROPICAI but API_KEY_SECRET/ANTHROPICAI_API_KEY_SECRET is not set or secret not found."
             )
 
-        os.environ["ANTHROPICAI_API_KEY_SECRET"] = api_key    # For crewai compatibility.
+        os.environ["ANTHROPIC_API_KEY"] = api_key    # For crewai compatibility.
         return LLM(
             model=model_name or "anthropic/claude-sonnet-4-6",
             api_key=api_key,
