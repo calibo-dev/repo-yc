@@ -28,7 +28,7 @@ def build_llm(
     Factory function to build a CrewAI LLM instance.
 
     IMPORTANT FOR AI / FUTURE EDITS:
-    - PROVIDER is a COMMON env var for the whole app (OPENAI / AZURE / OLLAMA).
+    - PROVIDER is a COMMON env var for the whole app (OPENAI / ANTHROPICAI /  AZUREAI / GEMINIAI / OLLAMA).
     - CLOUD_PROVIDER controls where secrets are loaded from (AWS / AZURE).
     - model_name is allowed to differ PER AGENT (read from env per agent).
     - temperature/top_p/max_tokens are HARD-CODED PER AGENT in this file
@@ -66,46 +66,64 @@ def build_llm(
             max_tokens=max_tokens,
         )
 
-    # If PROVIDER=AZURE, use Azure OpenAI endpoint (requires API key secret + URL + version).
-    # The secret can come from AWS Secrets Manager or Azure Key Vault based on CLOUD_PROVIDER.
-    if provider == "AZURE":
-        # Secret name is taken from env.
-        api_key_secret = os.getenv("API_KEY_SECRET", "azure-openai-api-key-secret")
-        api_key = secrets_manager.get_secret(api_key_secret)
+    # If PROVIDER=ANTHROPICAI, use Anthropic models (requires API key secret).
+    # The secret is resolved through SecretsManager based on CLOUD_PROVIDER.
+    if provider == "ANTHROPICAI":
+        # Prefer a generic secret env var name. Fallback to ANTHROPICAI_API_KEY_SECRET for backward compatibility.
+        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("ANTHROPICAI_API_KEY_SECRET"))
+        api_key = secrets_manager.get_secret(api_key_secret) if api_key_secret else None
 
         if not api_key:
             raise ValueError(
-                "PROVIDER is set to AZURE but API_KEY_SECRET is not set or secret not found."
+                "PROVIDER is set to ANTHROPICAI but API_KEY_SECRET/ANTHROPICAI_API_KEY_SECRET is not set or secret not found."
+            )
+
+        os.environ["ANTHROPIC_API_KEY"] = api_key    # For crewai compatibility.
+        return LLM(
+            model=model_name or "anthropic/claude-sonnet-4-6",
+            api_key=api_key,
+            max_tokens=max_tokens,
+        )
+         
+    # If PROVIDER=AZUREAI, use Azure OpenAI endpoint (requires API key secret + URL + version).
+    # The secret can come from AWS Secrets Manager or Azure Key Vault based on CLOUD_PROVIDER.
+    if provider == "AZUREAI":
+        # Secret name is taken from env.
+        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("AZUREAI_OPENAI_API_KEY_SECRET"))
+        api_key = secrets_manager.get_secret(api_key_secret) if api_key_secret else None
+
+        if not api_key:
+            raise ValueError(
+                "PROVIDER is set to AZUREAI but API_KEY_SECRET/AZUREAI_OPENAI_API_KEY_SECRET is not set or secret not found."
             )
 
         # Azure OpenAI endpoint information.
         # Keep these configurable via env, they are environment-specific).
-        azure_base_url = os.getenv("AZURE_OPENAI_URL", "https://ap-azureopenai.openai.azure.com/")
-        azure_api_version = os.getenv("AZURE_OPENAI_API_VERSION", "2024-12-01-preview")
+        azureai_base_url = os.getenv("AZUREAI_OPENAI_URL", "https://ap-azureopenai.openai.azure.com/")
+        azureai_api_version = os.getenv("AZUREAI_OPENAI_API_VERSION", "2024-12-01-preview")
 
         return LLM(
-            provider="azure",
-            model=model_name,  # NOTE: This should be your Azure deployment name.
-            base_url=azure_base_url,
+            provider="azureai",
+            model=model_name or "gpt-4.1-mini",  # NOTE: This should be your Azure deployment name.
+            base_url=azureai_base_url,
             api_key=api_key,
-            api_version=azure_api_version,
+            api_version=azureai_api_version,
             temperature=temperature,
-            top_p=top_p,
             max_tokens=max_tokens,
         )
     # If PROVIDER=GEMINI, use Gemini endpoint (requires API key secret).
     # The secret is resolved through SecretsManager based on CLOUD_PROVIDER.
     if provider == "GEMINIAI":
-        gemini_api_key_secret = os.getenv("GEMINI_API_KEY_SECRET")
-        gemini_api_key = secrets_manager.get_secret(gemini_api_key_secret)
+        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("GEMINIAI_API_KEY_SECRET"))
+        api_key = secrets_manager.get_secret(api_key_secret) if api_key_secret else None
 
-        if not gemini_api_key:
-            raise ValueError("PROVIDER is set to GEMINI but GEMINI_API_KEY_SECRET environment variable is not set, which is mandatory for getting the GEMINI API KEY.")
+        if not api_key:
+            raise ValueError("PROVIDER is set to GEMINIAI but GEMINIAI_API_KEY_SECRET is not set or secret not found.")
         
         # Use OpenAI configuration
         return LLM(
-            model="gemini/gemini-2.5-flash",
-            api_key=gemini_api_key,
+            model=model_name or "gemini/gemini-2.5-flash",
+            api_key=api_key,
             temperature=temperature,
             top_p=top_p,
             max_tokens=max_tokens,
@@ -139,7 +157,9 @@ class LatestAiDevelopment():
     # LLM provider selection based on PROVIDER environment variable
     # Supported PROVIDER values in this file:
     # - PROVIDER=OPENAI  -> OpenAI API
-    # - PROVIDER=AZURE   -> Azure OpenAI API
+    # - PROVIDER=ANTHROPIC -> Anthropic API
+    # - PROVIDER=AZUREAI   -> Azure OpenAI API
+    # - PROVIDER=GEMINIAI  -> Gemini API
     # - PROVIDER=OLLAMA  -> Ollama (default)
     #
     # IMPORTANT FOR AI / FUTURE EDITS:

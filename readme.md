@@ -163,6 +163,13 @@ PYTHONPATH=src uv run python -m latest_ai_development.main
 - Set `CLOUD_PROVIDER=AZURE` to retrieve secrets from Azure Key Vault.
 - For the OpenAI provider, set `API_KEY_SECRET` to the secret name that stores the API key.
 - `OPENAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
+- For the Anthropic provider, set `API_KEY_SECRET` to the secret name that stores the Anthropic API key.
+- `ANTHROPICAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
+- For the Azure OpenAI provider, set `API_KEY_SECRET` to the secret name that stores the Azure OpenAI API key.
+- `AZUREAI_OPENAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
+- For the Gemini provider, set `API_KEY_SECRET` to the secret name that stores the Gemini API key.
+- `GEMINIAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
+- For the Ollama provider, set `OLLAMA_BASE_URL` to the Ollama API base URL.
 - When using AWS, configure `AWS_REGION` and standard AWS credentials for `boto3`.
 - When using Azure, configure `AZURE_KEY_VAULT_URL` and an Azure identity supported by `DefaultAzureCredential`.
 

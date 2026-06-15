@@ -9,6 +9,9 @@ This project implements a multi-agent system using CrewAI framework to research 
 The agent system is built on CrewAI 1.8.1 and uses:
 - **LLM Provider Selection**: Controlled by `PROVIDER` environment variable
   - `PROVIDER=OPENAI`: Uses OpenAI GPT-4.1-mini (requires API key secret retrieval)
+  - `PROVIDER=ANTHROPICAI`: Uses Anthropic models (requires API key secret retrieval)
+  - `PROVIDER=AZUREAI`: Uses Azure models (requires API key secret retrieval)
+  - `PROVIDER=GEMINIAI`: Uses Gemini models (requires API key secret retrieval)
   - `PROVIDER=OLLAMA` (default): Uses Ollama with llama3.2 model
 - **Process Type**: Sequential
 - **Framework**: CrewAI with FastAPI integration
@@ -130,10 +133,13 @@ run_with_trigger '<json_payload>'
 
 ## Environment Variables
 
-- `PROVIDER`: LLM provider selection (OPENAI or OLLAMA, default: OLLAMA)
+- `PROVIDER`: LLM provider selection (OPENAI, ANTHROPICAI, AZURE, GEMINIAI, or OLLAMA, default: OLLAMA)
 - `CLOUD_PROVIDER`: Secret backend selection (`AWS` or `AZURE`)
 - `API_KEY_SECRET`: Preferred secret name used to retrieve the provider API key
 - `OPENAI_API_KEY_SECRET`: Backward-compatible fallback secret name for OpenAI when `API_KEY_SECRET` is not set
+- `ANTHROPICAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Anthropic when `API_KEY_SECRET` is not set
+- `AZUREAI_OPENAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Azure OpenAI when `API_KEY_SECRET` is not set
+- `GEMINIAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Gemini when `API_KEY_SECRET` is not set
 - `OLLAMA_BASE_URL`: Base URL for Ollama API (used when PROVIDER=OLLAMA)
 - `TRACING_BACKEND`: Tracing backend selector (`LANGSMITH`, `CREWAI`, or `NONE`). When unset or blank, the app falls back to `CREWAI`.
 - `LANGSMITH_ENDPOINT`: LangSmith API endpoint (for example `https://api.smith.langchain.com`)
@@ -199,6 +205,7 @@ Key dependencies:
 - `boto3>=1.42.47` - AWS integration
 - `azure-identity>=1.25.1` - Azure authentication
 - `azure-keyvault-secrets>=4.10.0` - Azure Key Vault integration
+- `anthropic>=0.109.1` - Anthropic integration
 - `apscheduler>=3.11.2` - Task scheduling
 
 ## Extending the System
